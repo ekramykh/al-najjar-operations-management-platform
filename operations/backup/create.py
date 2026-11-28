@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Create an encrypted backup of the EK Axis Supabase staging project."""
+"""Create an encrypted backup of the EK Axis Supabase project."""
 import argparse
 from datetime import datetime, timezone
 import json
@@ -18,6 +18,7 @@ from bundle import digest, seal
 
 
 PROJECT = "lfmuxtnurxaanixxflwc"
+PRODUCTION_PROJECT = "mykwxfifrjohhjhomegf"
 DATABASE = (
     "host=aws-0-ap-northeast-2.pooler.supabase.com port=5432 "
     f"user=postgres.{PROJECT} dbname=postgres sslmode=require"
@@ -38,9 +39,9 @@ class NoRedirect(HTTPRedirectHandler):
         return None
 
 
-def storage_inventory():
+def storage_inventory(database):
     result = subprocess.check_output(
-        ["psql", "-X", "-qAt", "-w", "-v", "ON_ERROR_STOP=1", "-d", DATABASE,
+        ["psql", "-X", "-qAt", "-w", "-v", "ON_ERROR_STOP=1", "-d", database,
          "-c", STORAGE_QUERY], encoding="utf-8",
         env={**os.environ, "PGCLIENTENCODING": "UTF8"},
     )
@@ -52,10 +53,10 @@ def storage_headers(key):
         return {"apikey": key}
     if re.fullmatch(r"[A-Za-z0-9_-]+(?:\.[A-Za-z0-9_-]+){2}", key):
         return {"apikey": key, "Authorization": f"Bearer {key}"}
-    raise ValueError("Invalid staging storage key format. Copy exactly one key.")
+    raise ValueError("Invalid storage key format. Copy exactly one key.")
 
 
-def collect_objects(directory, storage, headers):
+def collect_objects(directory, storage, headers, api):
     opener = build_opener(NoRedirect())
     objects = []
     for index, item in enumerate(storage["objects"]):
@@ -65,7 +66,7 @@ def collect_objects(directory, storage, headers):
         bucket = quote(item["bucket_id"], safe="")
         object_name = "/".join(quote(part, safe="") for part in name.split("/"))
         request = Request(
-            f"{API}/storage/v1/object/authenticated/{bucket}/{object_name}",
+            f"{api}/storage/v1/object/authenticated/{bucket}/{object_name}",
             headers=headers,
         )
         relative = f"objects/{index:08d}"
@@ -97,12 +98,27 @@ def main():
     parser.add_argument("destination", type=Path)
     parser.add_argument("--recipient", required=True, type=Path)
     parser.add_argument("--repo", required=True, type=Path)
+    parser.add_argument("--production-pooler")
     args = parser.parse_args()
+    production = args.production_pooler is not None
+    project, database, api = PROJECT, DATABASE, API
+    environment = "production" if production else "staging"
+    if production:
+        host = args.production_pooler
+        if not re.fullmatch(r"[a-z0-9-]+\.pooler\.supabase\.com", host):
+            parser.error("Enter only the production Session pooler hostname.")
+        project = PRODUCTION_PROJECT
+        database = (
+            f"host={host} port=5432 user=postgres.{project} dbname=postgres "
+            "sslmode=require options='-c default_transaction_read_only=on'"
+        )
+        api = f"https://{project}.supabase.co"
     destination = args.destination.resolve()
     recipient = args.recipient.resolve(strict=True)
-    key = os.environ.get("EKAXIS_STAGING_STORAGE_KEY", "").strip()
+    key_name = f"EKAXIS_{environment.upper()}_STORAGE_KEY"
+    key = os.environ.get(key_name, "").strip()
     if not key:
-        parser.error("Set EKAXIS_STAGING_STORAGE_KEY for the staging project.")
+        parser.error(f"Set {key_name} for the {environment} project.")
     try:
         headers = storage_headers(key)
     except ValueError as error:
@@ -113,20 +129,20 @@ def main():
     git = ["git", "-C", str(args.repo.resolve(strict=True))]
     revision = subprocess.check_output([*git, "rev-parse", "HEAD"], text=True).strip()
     started = datetime.now(timezone.utc).isoformat()
-    with tempfile.TemporaryDirectory(dir=destination.parent) as temp:
+    with tempfile.TemporaryDirectory(dir=None if production else destination.parent) as temp:
         directory = Path(temp)
         (directory / "objects").mkdir()
-        before = storage_inventory()
+        before = storage_inventory(database)
         database_dump = directory / "database.dump"
         subprocess.run(
-            ["pg_dump", "-w", "--format=custom", "--dbname", DATABASE,
+            ["pg_dump", "-w", "--format=custom", "--dbname", database,
              "--file", database_dump], check=True,
         )
         subprocess.run(
             ["pg_restore", "--list", database_dump], check=True, stdout=subprocess.DEVNULL,
         )
-        objects = collect_objects(directory, before, headers)
-        if before != storage_inventory():
+        objects = collect_objects(directory, before, headers, api)
+        if before != storage_inventory(database):
             raise RuntimeError("Storage changed during export. Retry the backup.")
         source = directory / "source.bundle"
         subprocess.run([*git, "bundle", "create", source, "HEAD"], check=True)
@@ -140,12 +156,12 @@ def main():
             "storage_metadata": before["objects"],
         })
         write_json(directory / "inventory.json", {
-            "project": PROJECT, "git_commit": revision, "started_at": started,
+            "project": project, "git_commit": revision, "started_at": started,
             "finished_at": datetime.now(timezone.utc).isoformat(),
             "object_count": len(objects),
         })
         seal(SimpleNamespace(source=directory, destination=destination, recipient=recipient))
-    print(f"Encrypted staging backup created: {destination}")
+    print(f"Encrypted {environment} backup created: {destination}")
 
 
 if __name__ == "__main__":
