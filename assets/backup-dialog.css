@@ -42,6 +42,11 @@
 .axis-backup-dialog button[hidden] { display: none; }
 
 @media screen and (max-width: 767px), screen and (max-width: 1024px) and (pointer: coarse) {
-  .axis-backup-dialog { height: auto; }
-  .axis-backup-dialog.axis-nav-host115 { padding-bottom: 22px !important; }
+  dialog.axis-backup-dialog[open] {
+    height: auto;
+    grid-template-rows: auto auto auto;
+    align-content: start;
+    /* The fixed mobile navigation does not occupy a row inside this dialog. */
+    padding-bottom: 22px !important;
+  }
 }
