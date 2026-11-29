@@ -52,6 +52,18 @@
     }
   }
 
+  async function checkStatus() {
+    for (const delay of [2000, 3000, 5000, 8000]) {
+      await new Promise(resolve => setTimeout(resolve, delay));
+      try {
+        return await window.requestAxisBackup('GET');
+      } catch {
+        render('running', 'Reconnecting to confirm the backup status…');
+      }
+    }
+    throw new Error('Could not confirm the backup status.');
+  }
+
   async function start() {
     pending = true;
     render('running', 'Requesting an encrypted backup…');
@@ -59,8 +71,7 @@
       let result = await window.requestAxisBackup('POST');
       while (['running', 'queued'].includes(result.state)) {
         renderStatus(result);
-        await new Promise(resolve => setTimeout(resolve, 2000));
-        result = await window.requestAxisBackup('GET');
+        result = await checkStatus();
       }
       renderStatus(result);
     } catch {
