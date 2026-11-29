@@ -1,0 +1,31 @@
+name: Prepare mobile backup fix
+on:
+  push:
+    branches: ['prepare/ek-axis-mobile-backup']
+    paths: ['.github/workflows/prepare-mobile-backup.yml']
+permissions:
+  contents: write
+jobs:
+  prepare:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+      - shell: bash
+        run: |
+          test "$(git hash-object index.html)" = abe1d877072ac323738e6404aed58cb54efc43bd
+          python3 - <<'PY'
+          from pathlib import Path
+          p = Path('index.html')
+          s = p.read_bytes()
+          platform = next(line for line in s.splitlines(keepends=True) if b'const isWindows=/^win/i.test' in line)
+          old = b'backupButton.hidden=!isWindows || window.canRequestAxisBackup?.()!==true;'
+          assert s.count(old) == 1
+          p.write_bytes(s.replace(platform, b'', 1).replace(old, b'backupButton.hidden=window.canRequestAxisBackup?.()!==true;', 1))
+          PY
+          git diff --check
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add index.html
+          git rm .github/workflows/prepare-mobile-backup.yml
+          git commit -m 'Enable cloud backup requests on mobile'
+          git push origin HEAD:refs/heads/prepare/ek-axis-mobile-backup
