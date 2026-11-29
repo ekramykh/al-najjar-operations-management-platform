@@ -44,7 +44,9 @@
     if (!result || result.state === 'failed') {
       render('failed', 'The backup could not be confirmed. Check the backup task on EKRAMY-OFFICE.');
     } else if (result.state === 'saved' && result.file) {
-      render('saved', 'E:\\EKAxis-Backups\\Production', result.file);
+      render('saved', 'E:\\EKAxis-Backups\\' + (result.file.startsWith('EKAxis-Staging-') ? 'Staging' : 'Production'), result.file);
+    } else if (result.state === 'queued') {
+      render('running', 'Waiting for EKRAMY-OFFICE to start the backup…');
     } else {
       render('running', 'Creating the encrypted backup… You can keep working.');
     }
@@ -55,7 +57,7 @@
     render('running', 'Requesting an encrypted backup…');
     try {
       let result = await window.requestAxisBackup('POST');
-      while (result.state === 'running') {
+      while (['running', 'queued'].includes(result.state)) {
         renderStatus(result);
         await new Promise(resolve => setTimeout(resolve, 2000));
         result = await window.requestAxisBackup('GET');
@@ -75,7 +77,7 @@
   };
 
   window.openAxisBackup = () => {
-    if (!pending) render('confirm', 'Create an encrypted production backup on EKRAMY-OFFICE.');
+    if (!pending) render('confirm', 'Create an encrypted backup on EKRAMY-OFFICE.');
     if (!dialog.open) dialog.showModal();
   };
 })();
