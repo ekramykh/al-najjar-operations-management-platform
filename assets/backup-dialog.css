@@ -40,3 +40,8 @@
 .axis-backup-dialog button:focus-visible { outline: 2px solid var(--text-main); outline-offset: 3px; }
 
 .axis-backup-dialog button[hidden] { display: none; }
+
+@media screen and (max-width: 767px), screen and (max-width: 1024px) and (pointer: coarse) {
+  .axis-backup-dialog { height: auto; }
+  .axis-backup-dialog.axis-nav-host115 { padding-bottom: 22px !important; }
+}

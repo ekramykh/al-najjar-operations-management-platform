@@ -13029,8 +13029,7 @@ function mount(){
  backupButton.className='btn-change-pass';
  backupButton.innerHTML=icon('cloud')+'<span>Take Backup Now</span>';
  const updateBackupButton=()=>{
-   const isWindows=/^win/i.test(navigator.userAgentData?.platform || navigator.platform);
-   backupButton.hidden=!isWindows || window.canRequestAxisBackup?.()!==true;
+   backupButton.hidden=window.canRequestAxisBackup?.()!==true;
  };
  backupButton.onclick=()=>{
    if(!backupButton.hidden && window.hasFuelPermission?.('manage_users')===true){
