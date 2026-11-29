@@ -39,10 +39,11 @@ class NoRedirect(HTTPRedirectHandler):
         return None
 
 
-def storage_inventory(database):
+def storage_inventory(database, read_only=False):
+    query = f"BEGIN READ ONLY; {STORAGE_QUERY}; ROLLBACK;" if read_only else STORAGE_QUERY
     result = subprocess.check_output(
         ["psql", "-X", "-qAt", "-w", "-v", "ON_ERROR_STOP=1", "-d", database,
-         "-c", STORAGE_QUERY], encoding="utf-8",
+         "-c", query], encoding="utf-8",
         env={**os.environ, "PGCLIENTENCODING": "UTF8"},
     )
     return json.loads(result)
@@ -110,7 +111,7 @@ def main():
         project = PRODUCTION_PROJECT
         database = (
             f"host={host} port=5432 user=postgres.{project} dbname=postgres "
-            "sslmode=require options='-c default_transaction_read_only=on'"
+            "sslmode=require"
         )
         api = f"https://{project}.supabase.co"
     destination = args.destination.resolve()
@@ -132,7 +133,7 @@ def main():
     with tempfile.TemporaryDirectory(dir=None if production else destination.parent) as temp:
         directory = Path(temp)
         (directory / "objects").mkdir()
-        before = storage_inventory(database)
+        before = storage_inventory(database, read_only=production)
         database_dump = directory / "database.dump"
         subprocess.run(
             ["pg_dump", "-w", "--format=custom", "--dbname", database,
@@ -142,7 +143,7 @@ def main():
             ["pg_restore", "--list", database_dump], check=True, stdout=subprocess.DEVNULL,
         )
         objects = collect_objects(directory, before, headers, api)
-        if before != storage_inventory(database):
+        if before != storage_inventory(database, read_only=production):
             raise RuntimeError("Storage changed during export. Retry the backup.")
         source = directory / "source.bundle"
         subprocess.run([*git, "bundle", "create", source, "HEAD"], check=True)
