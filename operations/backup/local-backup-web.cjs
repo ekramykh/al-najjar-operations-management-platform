@@ -84,14 +84,15 @@ function createServer({ root, publicKey, startBackup }) {
   });
 }
 
-async function startWindowsBackup() {
+async function startWindowsBackup(profile = 'Production') {
+  if (!['Staging', 'Production'].includes(profile)) throw Error('Invalid backup profile.');
   const powershell = path.join(process.env.SystemRoot, 'System32', 'WindowsPowerShell', 'v1.0', 'powershell.exe');
   const script = String.raw`
 $ErrorActionPreference = 'Stop'
-$name = 'EKAxis Production Backup'
-$folder = 'E:\EKAxis-Backups\Production'
+$name = 'EKAxis ${profile} Backup'
+$folder = 'E:\EKAxis-Backups\${profile}'
 $baseline = (Get-ScheduledTaskInfo -TaskName $name -TaskPath '\').LastRunTime
-$existing = @(Get-ChildItem -LiteralPath $folder -File -Filter 'EKAxis-Production-*.cms' | Select-Object -ExpandProperty Name)
+$existing = @(Get-ChildItem -LiteralPath $folder -File -Filter 'EKAxis-${profile}-*.cms' | Select-Object -ExpandProperty Name)
 $task = Get-ScheduledTask -TaskName $name -TaskPath '\'
 $alreadyRunning = $task.State -eq 'Running'
 if ($task.State -eq 'Ready') { Start-ScheduledTask -TaskName $name -TaskPath '\' }
@@ -105,7 +106,7 @@ do {
     if ($task.State -eq 'Running') { continue }
     if (-not $alreadyRunning -and $info.LastRunTime -le $baseline) { continue }
     if ($info.LastTaskResult -ne 0) { throw 'Backup task failed.' }
-    $files = @(Get-ChildItem -LiteralPath $folder -File -Filter 'EKAxis-Production-*.cms' |
+    $files = @(Get-ChildItem -LiteralPath $folder -File -Filter 'EKAxis-${profile}-*.cms' |
         Where-Object { $_.Name -notin $existing -and $_.LastWriteTime -ge $info.LastRunTime -and $_.Length -gt 0 })
     if ($files.Count -ne 1) { throw 'A new backup file could not be identified.' }
     $files[0].Name
@@ -117,7 +118,7 @@ throw 'Backup completion was not observed.'
     windowsHide: true, timeout: 925000
   });
   const file = stdout.trim();
-  if (!/^EKAxis-Production-\d{8}T\d{6}Z\.cms$/.test(file)) throw Error('Unexpected backup filename.');
+  if (!new RegExp(`^EKAxis-${profile}-[0-9]{8}T[0-9]{6}Z[.]cms$`).test(file)) throw Error('Unexpected backup filename.');
   return file;
 }
 
@@ -135,4 +136,4 @@ if (require.main === module) main().catch(error => {
   console.error(error.message);
   process.exitCode = 1;
 });
-module.exports = { createServer };
+module.exports = { createServer, startWindowsBackup };
