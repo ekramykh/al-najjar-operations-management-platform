@@ -114,9 +114,19 @@ do {
 } while ((Get-Date) -lt $deadline)
 throw 'Backup completion was not observed.'
 `;
-  const { stdout } = await run(powershell, ['-NoProfile', '-NonInteractive', '-Command', script], {
-    windowsHide: true, timeout: 925000
-  });
+  const encoded = Buffer.from(script, 'utf16le').toString('base64');
+  let stdout;
+  try {
+    ({ stdout } = await run(powershell, ['-NoProfile', '-NonInteractive', '-EncodedCommand', encoded], {
+      windowsHide: true, timeout: 925000
+    }));
+  } catch (error) {
+    const diagnostic = String(error.stderr || '');
+    const reason = ['Backup task unavailable.', 'Backup task failed.',
+      'A new backup file could not be identified.', 'Backup completion was not observed.']
+      .find(text => diagnostic.includes(text));
+    throw Error(reason || 'Windows backup command exited with code ' + (error.code ?? 'unknown') + '.');
+  }
   const file = stdout.trim();
   if (!new RegExp(`^EKAxis-${profile}-[0-9]{8}T[0-9]{6}Z[.]cms$`).test(file)) throw Error('Unexpected backup filename.');
   return file;
