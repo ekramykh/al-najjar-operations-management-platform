@@ -51,8 +51,8 @@ async function main() {
         let file = null;
         try {
           file = await startWindowsBackup('Staging');
-        } catch {
-          console.error('The Windows Staging backup did not complete.');
+        } catch (error) {
+          console.error('Staging task: ' + error.message);
         }
         await rpc('complete', { p_id: id, p_filename: file });
         console.log(file ? 'Staging archive saved: ' + file : 'Staging backup failed.');
