@@ -3,8 +3,8 @@ const test=require('node:test'),assert=require('node:assert/strict'),fs=require(
 const html=fs.readFileSync('index.html','utf8');
 const source=html.match(/<script id="delivery-management-script">([\s\S]*?)<\/script>/)[1];
 function harness(canAdd,canEdit){
- const nodes={deliveryNewOrder:{},deliveryNewTrip:{},deliveryTabs:{},deliveryContent:{}};
- const c={canAdd,canEdit,canWrite:canAdd||canEdit,nodes,$:id=>nodes[id],tabs:[],tab:'Overview',busy:false,deliveryConfirmOpen:false,viewMode:false,selected:{revision:0},messages:[],message:m=>c.messages.push(m),esc:x=>x,editActor:'user',window:{fuelHeaderAccount:{id:'user'}},collect:()=>{c.collected=true;throw Error('guard passed')},total:()=>0};
+ const nodes={deliveryNewOrder:{},deliveryNewTrip:{},deliverySectionTitle:{},deliveryTabs:{},deliveryContent:{}};
+ const c={canAdd,canEdit,canWrite:canAdd||canEdit,nodes,$:id=>nodes[id],tabs:['Overview'],tab:'Overview',tabIcons:{Overview:'chart'},icon:key=>key,busy:false,deliveryConfirmOpen:false,viewMode:false,selected:{revision:0},messages:[],message:m=>c.messages.push(m),esc:x=>x,editActor:'user',window:{fuelHeaderAccount:{id:'user'}},collect:()=>{c.collected=true;throw Error('guard passed')},total:()=>0};
  vm.createContext(c);
  // Execute the actual entry guards; stop before constructing the editor DOM.
  const edit=source.slice(source.indexOf('function edit('),source.indexOf('// Desktop uses'));
