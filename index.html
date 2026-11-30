@@ -9274,6 +9274,14 @@ window.addEventListener('beforeunload',event=>{
     if (submit) submit.disabled = $('editIndex')?.value === '-1' && !window.hasFuelPermission('add');
     const asNew = $('btnModalSaveAsNew');
     if (asNew) asNew.disabled = !window.hasFuelPermission('add');
+    const canOpenEdit = window.hasFuelPermission('edit') || window.hasFuelPermission('add');
+    const canDelete = window.hasFuelPermission('delete');
+    document.querySelectorAll('#recordDesignTable .action-btns .btn-icon-edit').forEach(button => {
+      if (button.disabled === canOpenEdit) button.disabled = !canOpenEdit;
+    });
+    document.querySelectorAll('#recordDesignTable .action-btns .btn-icon-delete').forEach(button => {
+      if (button.disabled === canDelete) button.disabled = !canDelete;
+    });
   };
   // All protected reads and writes must go through the server-side permission
   // boundary; the browser never writes fuel_shared_state directly.
