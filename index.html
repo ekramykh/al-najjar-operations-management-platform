@@ -2762,7 +2762,7 @@ html[data-appearance="light"] #platformModules button[data-platform-module][aria
 <!-- Clearly visible Fleet Analysis entry point -->
 <div id="fleetAnalysisLauncher" style="margin:14px 0 14px;">
   <button type="button" onclick="toggleFleetAnalysisPanel()" style="width:100%;height:44px;border:1px solid var(--border-color,#cbd5e1);border-radius:10px;background:var(--bg-card,#fff);color:var(--text-main,#0f172a);font-size:14px;font-weight:700;cursor:pointer;display:flex;align-items:center;justify-content:space-between;padding:0 16px;box-sizing:border-box;">
-    <span class="fleet-launcher-title"><svg class="fleet-ui-icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M2 5h12v12H2zM14 10h4l4 4v3h-8"/><circle cx="6" cy="18" r="2"/><circle cx="18" cy="18" r="2"/></svg>Fleet Analysis &amp; Vehicle Settings</span>
+    <span class="fleet-launcher-title"><svg class="fleet-ui-icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 21h16M7 21v-3m5 3v-5m5 5v-7M4 15l6-6 4 3 6-7m-4 0h4v4"/></svg>Fleet Analysis &amp; Vehicle Settings</span>
     <span style="font-size:12px;font-weight:500;color:var(--text-muted,#64748b);">Open Analysis</span>
   </button>
 </div>
@@ -2993,6 +2993,7 @@ document.addEventListener('keydown',event=>{
 #fleetAnalysisPanel .fleet-ui-icon,#fleetAnalysisLauncher .fleet-ui-icon{width:30px;height:30px;min-width:30px;color:#62d4f4;vertical-align:middle;flex-shrink:0}
 #fleetAnalysisLauncher .fleet-launcher-title,#fleetAnalysisPanel .fleet-analysis-title h2{display:flex;align-items:center;gap:12px;font-family:Arial,sans-serif;font-size:18px;font-weight:700}
 #fleetAnalysisPanel .fleet-analysis-title h2>.fleet-ui-icon{width:42px;height:42px}
+#workspacePageTitle>svg{width:1em;height:1em;margin-inline-end:.35em;vertical-align:-.12em;color:#62d4f4}
 #fleetAnalysisPanel .fleet-analysis-card{position:relative;padding-left:62px;background:linear-gradient(120deg,#10334b,#0a2033);border-color:#285875}
 #fleetAnalysisPanel .fleet-analysis-card>.fleet-ui-icon{position:absolute;left:16px;top:50%;transform:translateY(-50%)}
 #fleetAnalysisPanel .fleet-analysis-toolbar button{display:inline-flex;align-items:center;gap:9px;background:#10324b;border:1px solid #2a5c7c;color:#eef7ff}
@@ -3056,7 +3057,7 @@ body{overflow-x:clip}
 }
 </style>
 <section class="fleet-analysis-panel" id="fleetAnalysisPanel">
-  <div class="fleet-analysis-title"><h2><svg class="fleet-ui-icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M2 5h12v12H2zM14 10h4l4 4v3h-8"/><circle cx="6" cy="18" r="2"/><circle cx="18" cy="18" r="2"/></svg> Fleet Analysis &amp; Vehicle Settings</h2><span>Vehicle standards are configurable and are not assumed by the system.</span></div>
+  <div class="fleet-analysis-title"><h2><svg class="fleet-ui-icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 21h16M7 21v-3m5 3v-5m5 5v-7M4 15l6-6 4 3 6-7m-4 0h4v4"/></svg> Fleet Analysis &amp; Vehicle Settings</h2><span>Vehicle standards are configurable and are not assumed by the system.</span></div>
   <div class="fleet-analysis-grid" id="fleetAnalysisKpis"></div>
   <div class="fleet-analysis-toolbar">
     <select id="fleetAnalysisCarFilter" data-vehicle-select><option value="">All Vehicles</option></select>
@@ -11657,7 +11658,7 @@ function guideDeliveryFields(root){
 
 function field(key,label,type='text'){const v=draft[key]??'';if(['driver','vehicle','destination'].includes(key))return deliverySelectField(key,label,key==='destination'||selected?.kind==='trip');if(type==='status')return '<label>'+label+'<select data-delivery-field="'+key+'">'+['Pending','Scheduled','In Transit','Delivered','Delayed','Cancelled'].map(x=>'<option '+(v===x?'selected':'')+'>'+x+'</option>').join('')+'</select></label>';return '<label>'+label+'<input data-delivery-field="'+key+'" type="'+type+'" '+(['salesOrder','customer','phone','destination','date'].includes(key)||selected?.kind==='trip'?'required':'')+' '+(type==='number'?'min="0" step="0.001"':'maxlength="1000"')+' value="'+esc(v)+'"></label>';}
 function collect(){document.querySelectorAll('[data-delivery-field]').forEach(el=>{const key=el.dataset.deliveryField;if(key==='destination'){const option=el.selectedOptions?.[0],p=deliveryPlaces().find(p=>p.id===option?.dataset.placeId);draft.destination=p?deliveryPlaceLabel(p):el.value;if(p)draft.destinationPlace=p;else if(!el.value)draft.destinationPlace=null;}else draft[key]=el.type==='number'?Number(el.value||0):el.value;});if($('deliveryTripLinks'))draft.tripIds=[...$('deliveryTripLinks').selectedOptions].map(o=>o.value);if($('deliveryFuelLink'))draft.fuelRecordId=$('deliveryFuelLink').value;}
-function edit(id,kind='order',view=false){if(!(id?canEdit:canAdd)&&!view){message(id?'Edit permission is required.':'Add permission is required.',true);return;}selected=id?entities.find(e=>e.id===id):{id:crypto.randomUUID(),kind,revision:0};if(!selected)return;draft=structuredClone(selected.data|| (kind==='trip'?{date:date(),driver:'',vehicle:'',route:''}:{salesOrder:'',invoice:'',deliveryNote:'',customer:'',phone:'',destination:'',date:date(),status:'Pending',driver:'',vehicle:'',goodsDue:0,feeDue:0,recipient:'',deliveredDate:'',notes:'',proofPath:'',fuelRecordId:'',tripIds:[],payments:[]}));draft.driverPhone??=deliveryDrivers().find(([n])=>n===draft.driver)?.[1]||'';draft.destinationAddress??='';viewMode=view;editActor=window.fuelHeaderAccount?.id;$('deliveryEditorError').textContent='';$('deliveryEditorTitle').innerHTML=icon(kind==='trip'?'route':'document')+'<span class="record-edit-heading"><span>'+ (view?'View ':selected.revision?'Edit ':'New ')+(kind==='trip'?'Trip':'Delivery Entry')+'</span>'+(selected.revision?'<small class="record-edit-meta">'+esc(number(selected))+'</small>':'')+'</span>';$('deliveryEditReason').value='';$('deliveryEditReason').required=false;$('deliveryReasonLabel').hidden=true;$('deliverySave').hidden=viewMode;$('deliverySave').disabled=false;editor();$('deliveryEditor').showModal();}
+function edit(id,kind='order',view=false){if(!(id?canEdit:canAdd)&&!view){message(id?'Edit permission is required.':'Add permission is required.',true);return;}selected=id?entities.find(e=>e.id===id):{id:crypto.randomUUID(),kind,revision:0};if(!selected)return;draft=structuredClone(selected.data|| (kind==='trip'?{date:date(),driver:'',vehicle:'',route:''}:{salesOrder:'',invoice:'',deliveryNote:'',customer:'',phone:'',destination:'',date:date(),status:'Pending',driver:'',vehicle:'',goodsDue:0,feeDue:0,recipient:'',deliveredDate:'',notes:'',proofPath:'',fuelRecordId:'',tripIds:[],payments:[]}));draft.driverPhone??=deliveryDrivers().find(([n])=>n===draft.driver)?.[1]||'';draft.destinationAddress??='';viewMode=view;editActor=window.fuelHeaderAccount?.id;$('deliveryEditorError').textContent='';$('deliveryEditorTitle').classList.toggle('axis-new-trip-title',kind==='trip'&&!id&&!view);$('deliveryEditorTitle').innerHTML=icon(kind==='trip'?'route':'document')+'<span class="record-edit-heading"><span>'+ (view?'View ':selected.revision?'Edit ':'New ')+(kind==='trip'?'Trip':'Delivery Entry')+'</span>'+(selected.revision?'<small class="record-edit-meta">'+esc(number(selected))+'</small>':'')+'</span>';$('deliveryEditReason').value='';$('deliveryEditReason').required=false;$('deliveryReasonLabel').hidden=true;$('deliverySave').hidden=viewMode;$('deliverySave').disabled=false;editor();$('deliveryEditor').showModal();}
 // Desktop uses the same continuous-section navigation as the fuel editor.
 const deliveryDesktopSections=matchMedia('(min-width:768px) and (pointer:fine), (min-width:1025px)');
 function markDeliverySection(id){document.querySelectorAll('#deliveryForm [data-delivery-section]').forEach(b=>{const value=String(b.dataset.deliverySection===String(id));if(b.getAttribute('aria-current')!==value)b.setAttribute('aria-current',value);});}
@@ -11747,7 +11748,7 @@ async function history(id,offset=0){historyId=id;historyOffset=offset;const dial
 async function proof(id){try{const r=await api('proofRead',{id});window.open(r.url,'_blank','noopener');}catch(e){message(e.message,true);}}
 function exportCsv(){const rows=[['Delivery','Sales Order','Customer','Destination','Status','Goods Due','Goods Paid','Delivery Fee','Fee Paid'],...filtered().map(e=>[number(e),e.data.salesOrder,e.data.customer,e.data.destination,e.data.status,fmt(e.data.goodsDue),fmt(total(e.data,'Goods')),fmt(e.data.feeDue),fmt(total(e.data,'Delivery fee'))])];const csv='\ufeff'+rows.map(r=>r.map(v=>'"'+String(v).replace(/^[=+@-]/,"'$&").replaceAll('"','""')+'"').join(',')).join('\r\n');const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv'}));a.download='Delivery_Report_'+deliveryDate(date())+'.csv';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000);}
 function applyFuel(id){const e=entities.find(x=>x.id===id);if(!e||!window.hasFuelPermission('edit')){message('Fuel edit permission required.',true);return;}const idx=fuelRecords.findIndex(r=>(r._syncId||'legacy-sn:'+r.sn)===e.data.fuelRecordId);if(idx<0){message('Linked fuel record unavailable.',true);return;}const docs=tripDocuments(fuelRecords[idx]);const matches=docs.map((d,i)=>d.salesOrderNumber===e.data.salesOrder?i:-1).filter(i=>i>=0);if(matches.length!==1){message('Sales Order must match exactly one document entry in the linked fuel record.',true);return;}if(!confirm('Open the linked fuel record and fill its delivery payment details? You must review and save it separately.'))return;module('fuel');editRecord(idx);const row=document.querySelectorAll('#tripDocumentsEditor .trip-document-row')[matches[0]];row.querySelector('[data-document-field="customerPaidDelivery"]').checked=true;row.querySelector('[data-document-field="deliveryFeePaid"]').value=fmt(total(e.data,'Delivery fee'));row.querySelector('[data-document-field="deliveryPaymentReference"]').value=e.data.payments.filter(p=>p.category==='Delivery fee').map(p=>p.reference).join(' / ');checkInvoiceAmountWarning();document.querySelector('[data-record-section="recordInvoices"]')?.click();}
-function moduleDockIcon(kind){const shapes={fuel:'<rect x="22" y="12" width="40" height="70" rx="9" fill="url(#dock-fuel-body)"/><rect x="29" y="20" width="26" height="19" rx="4" fill="#263d59"/><path d="M63 35h5v29q0 9 7 9t7-9V37l-10-9" fill="none" stroke="#12c9ed" stroke-width="6" stroke-linecap="round"/><path d="m74 23 10 10v12" fill="none" stroke="#22d7f4" stroke-width="6" stroke-linecap="round"/><path d="M42 46C37 54 31 59 31 65a11 11 0 0 0 22 0c0-6-6-11-11-19Z" fill="#ffd752" stroke="#ffed9a" stroke-width="2"/><rect x="20" y="80" width="44" height="5" rx="2.5" fill="#f58635"/>',delivery:'<rect x="10" y="20" width="44" height="54" rx="6" fill="url(#dock-delivery-body)"/><path d="M54 43h22l13 16v15H54Z" fill="#159ce9"/><path d="M60 47h14l9 12H60Z" fill="#c6f1ff"/><rect x="57" y="22" width="29" height="27" rx="5" fill="url(#dock-delivery-parcel)"/><path d="m61 23 23 23M71 23v8l7 6" fill="none" stroke="#ffd96a" stroke-width="4"/><rect x="9" y="70" width="80" height="7" rx="3" fill="#2789da"/><circle cx="29" cy="76" r="11" fill="#34517b"/><circle cx="29" cy="76" r="6" fill="#c1ddff"/><circle cx="72" cy="76" r="11" fill="#34517b"/><circle cx="72" cy="76" r="6" fill="#c1ddff"/>',analysis:'<rect x="10" y="54" width="16" height="32" rx="7" fill="url(#dock-analysis-purple)"/><rect x="35" y="33" width="17" height="53" rx="8" fill="url(#dock-analysis-blue)"/><rect x="61" y="16" width="18" height="70" rx="8" fill="url(#dock-analysis-purple)"/><path d="M71 60h17v24H71Zm17 8h8l7 9v7H88Z" fill="#258cec" stroke="#daefff" stroke-width="2.5" stroke-linejoin="round"/><circle cx="78" cy="85" r="4" fill="#263d59" stroke="#daefff" stroke-width="2"/><circle cx="96" cy="85" r="4" fill="#263d59" stroke="#daefff" stroke-width="2"/>'};return '<svg class="platform-dock-icon" viewBox="0 0 112 100" aria-hidden="true" focusable="false"><defs><linearGradient id="dock-'+kind+'-body" x2="0" y2="1"><stop stop-color="'+(kind==='fuel'?'#ffc879':'#0cd4f5')+'"/><stop offset="1" stop-color="'+(kind==='fuel'?'#ff9637':'#0794e7')+'"/></linearGradient><linearGradient id="dock-'+kind+'-parcel" x2="1" y2="1"><stop stop-color="#ffe16b"/><stop offset="1" stop-color="#ff8a37"/></linearGradient><linearGradient id="dock-'+kind+'-purple" x2="0" y2="1"><stop stop-color="#783bea"/><stop offset="1" stop-color="#a958f5"/></linearGradient><linearGradient id="dock-'+kind+'-blue" x2="0" y2="1"><stop stop-color="#1265ef"/><stop offset="1" stop-color="#389cfa"/></linearGradient></defs>'+shapes[kind]+'</svg>';}
+function moduleDockIcon(kind){const shapes={fuel:'<rect x="22" y="12" width="40" height="70" rx="9" fill="url(#dock-fuel-body)"/><rect x="29" y="20" width="26" height="19" rx="4" fill="#263d59"/><path d="M63 35h5v29q0 9 7 9t7-9V37l-10-9" fill="none" stroke="#12c9ed" stroke-width="6" stroke-linecap="round"/><path d="m74 23 10 10v12" fill="none" stroke="#22d7f4" stroke-width="6" stroke-linecap="round"/><path d="M42 46C37 54 31 59 31 65a11 11 0 0 0 22 0c0-6-6-11-11-19Z" fill="#ffd752" stroke="#ffed9a" stroke-width="2"/><rect x="20" y="80" width="44" height="5" rx="2.5" fill="#f58635"/>',delivery:'<rect x="10" y="20" width="44" height="54" rx="6" fill="url(#dock-delivery-body)"/><path d="M54 43h22l13 16v15H54Z" fill="#159ce9"/><path d="M60 47h14l9 12H60Z" fill="#c6f1ff"/><rect x="57" y="22" width="29" height="27" rx="5" fill="url(#dock-delivery-parcel)"/><path d="m61 23 23 23M71 23v8l7 6" fill="none" stroke="#ffd96a" stroke-width="4"/><rect x="9" y="70" width="80" height="7" rx="3" fill="#2789da"/><circle cx="29" cy="76" r="11" fill="#34517b"/><circle cx="29" cy="76" r="6" fill="#c1ddff"/><circle cx="72" cy="76" r="11" fill="#34517b"/><circle cx="72" cy="76" r="6" fill="#c1ddff"/>',analysis:'<rect x="10" y="54" width="16" height="32" rx="7" fill="url(#dock-analysis-purple)"/><rect x="35" y="33" width="17" height="53" rx="8" fill="url(#dock-analysis-blue)"/><rect x="61" y="16" width="18" height="70" rx="8" fill="url(#dock-analysis-purple)"/>'};return '<svg class="platform-dock-icon" viewBox="0 0 112 100" aria-hidden="true" focusable="false"><defs><linearGradient id="dock-'+kind+'-body" x2="0" y2="1"><stop stop-color="'+(kind==='fuel'?'#ffc879':'#0cd4f5')+'"/><stop offset="1" stop-color="'+(kind==='fuel'?'#ff9637':'#0794e7')+'"/></linearGradient><linearGradient id="dock-'+kind+'-parcel" x2="1" y2="1"><stop stop-color="#ffe16b"/><stop offset="1" stop-color="#ff8a37"/></linearGradient><linearGradient id="dock-'+kind+'-purple" x2="0" y2="1"><stop stop-color="#783bea"/><stop offset="1" stop-color="#a958f5"/></linearGradient><linearGradient id="dock-'+kind+'-blue" x2="0" y2="1"><stop stop-color="#1265ef"/><stop offset="1" stop-color="#389cfa"/></linearGradient></defs>'+shapes[kind]+'</svg>';}
 function deliveryReportRows(){
  return [['Delivery','Sales Order','Invoice','Delivery Note','Customer','Customer Phone','Destination','Address','Scheduled Date','Driver Name','Driver Phone','Vehicle','Status','Goods Due (OMR)','Goods Paid (OMR)','Delivery Fee (OMR)','Fee Paid (OMR)'],...filtered().map(e=>[number(e),e.data.salesOrder,e.data.invoice,e.data.deliveryNote,e.data.customer,e.data.phone,e.data.destination,e.data.destinationAddress,deliveryDate(e.data.date),e.data.driver,e.data.driverPhone,e.data.vehicle,e.data.status,fmt(e.data.goodsDue),fmt(total(e.data,'Goods')),fmt(e.data.feeDue),fmt(total(e.data,'Delivery fee'))])];
 }
@@ -12223,8 +12224,8 @@ html.workspace-design body[data-workspace-page="dashboard"] #workspaceSidebar{
  background:linear-gradient(155deg,var(--ref-sidebar),var(--ref-card-end));border-color:var(--ref-border);
 }
 body[data-workspace-page="dashboard"] #workspaceSidebar .workspace-navigation{gap:4px}
-body[data-workspace-page="dashboard"] #workspaceSidebar :is([data-workspace="fuel"],[data-workspace="analysis"])>.workspace-nav-icon>svg,
-body[data-workspace-page="dashboard"] #workspaceSidebar :is([data-workspace="fuel"],[data-workspace="analysis"])>span:last-child{display:none}
+body[data-workspace-page="dashboard"] #workspaceSidebar [data-workspace="fuel"]>.workspace-nav-icon>svg,
+body[data-workspace-page="dashboard"] #workspaceSidebar [data-workspace="fuel"]>.ref-nav-label+span{display:none}
 body[data-workspace-page="dashboard"] .ref-alt-icon{display:grid;place-items:center}
 html.workspace-design #workspaceSidebar .ref-nav{
  display:flex;align-items:center;gap:12px;width:100%;min-height:44px;padding:6px 9px;text-align:left;
@@ -12712,9 +12713,9 @@ const glyphs={
  calendar:'<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4m8-4v4"/>',
  gear:'<path d="m10 3 4 0 1 3 3 1 3 4-2 3v3l-3 3-3-1-3 2-4-2v-3l-3-2 1-4 3-1 1-3Z"/><circle cx="12" cy="12" r="3"/>',
  truck:'<path d="M2 5h12v12H2zM14 10h4l4 5v2h-8"/><circle cx="6" cy="19" r="2"/><circle cx="18" cy="19" r="2"/>',
- tools:'<path d="M13 6a5 5 0 0 0 6 6L9 22l-3-3 10-10M4 3l4 4-1 2 9 9 2-2-9-9 1-2-4-4Z"/>',
+ tools:'<path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.8-3.8a5.5 5.5 0 0 1-7.2 7.2l-8.4 8.4a2.1 2.1 0 0 1-3-3l8.4-8.4a5.5 5.5 0 0 1 7.2-7.2z"/><path d="m8.3 10.4-3-3L3.8 7 2 4.5 4 2.5 6.5 4.3l.4 1.5 2.5 2.5m4.6 8.6 4.2 4.2a2 2 0 0 0 2.8-2.8l-3.8-3.8"/>',
  file:'<path d="M5 3h9l5 5v13H5Z M14 3v6h5M8 13h8m-8 4h8"/>',
- route:'<circle cx="5" cy="5" r="2"/><circle cx="19" cy="19" r="2"/><path d="M7 5h7a3 3 0 0 1 0 6H9a4 4 0 0 0 0 8h8"/>',
+ route:'<path d="M10 6c0 2.2-4 6-4 6S2 8.2 2 6a4 4 0 0 1 8 0ZM22 13c0 2.2-4 6-4 6s-4-3.8-4-6a4 4 0 0 1 8 0ZM6 12v5a3 3 0 0 0 3 3h6"/><path d="M6 6h.01M18 13h.01"/>',
  speed:'<path d="M4 18a9 9 0 1 1 16 0M12 14l4-5M7 18h10"/>',
  out:'<path d="M10 3H4v18h6m5-14 5 5-5 5m5-5H8"/>',
  fuel:'<path d="M4 21V4h10v17M2 21h14M7 7h4v5H7Zm7 5h2l2 2v4a2 2 0 0 0 4 0v-7l-4-4"/>',
@@ -12839,7 +12840,7 @@ function reportExport(type,report,filters,format,status){
 const shortcutArt={
  fuel:'<defs><linearGradient id="ref-nozzle-fill" x1="10" y1="14" x2="28" y2="38" gradientUnits="userSpaceOnUse"><stop stop-color="#ffca58"/><stop offset=".46" stop-color="#ff9d29"/><stop offset="1" stop-color="#ec621a"/></linearGradient><linearGradient id="ref-nozzle-metal" x1="24" y1="4" x2="33" y2="15" gradientUnits="userSpaceOnUse"><stop stop-color="#fff1a9"/><stop offset=".55" stop-color="#ffcf5c"/><stop offset="1" stop-color="#ef8c1a"/></linearGradient></defs><g transform="rotate(33 24 24)" stroke-linecap="round" stroke-linejoin="round"><path d="M15 33v11" fill="none" stroke="#e76522" stroke-width="4"/><path d="M15 36v6" fill="none" stroke="#ffc36a" stroke-width="1.4"/><path d="M22 13V8a4.5 4.5 0 0 1 4.5-4.5H35v4.1h-8a1 1 0 0 0-1 1V13z" fill="url(#ref-nozzle-metal)" stroke="#e88f22" stroke-width=".9"/><path d="M14 12.5h12.2a3.8 3.8 0 0 1 3.8 3.8v17.1a3.6 3.6 0 0 1-3.6 3.6h-5.1l-5.6-5.8h-3.2a2.5 2.5 0 0 1-2.5-2.5V16.5a4 4 0 0 1 4-4Zm7.2 10.1v6.5l3.6 3.8h1.5V22.6Z" fill="url(#ref-nozzle-fill)" fill-rule="evenodd" stroke="#c84b17" stroke-width="1.15"/><path d="M12.6 25V16.9a2 2 0 0 1 2-2H25M22 24.5l2.6 3.3" fill="none" stroke="#ffe4a2" stroke-width="1.25"/></g>',
  delivery:'<defs><linearGradient id="ref-truck-fill" x1="15" y1="8" x2="22" y2="34" gradientUnits="userSpaceOnUse"><stop stop-color="#6decff"/><stop offset=".51" stop-color="#28b9fc"/><stop offset="1" stop-color="#1975dc"/></linearGradient><linearGradient id="ref-truck-cab" x1="29" y1="15" x2="41" y2="36" gradientUnits="userSpaceOnUse"><stop stop-color="#73efff"/><stop offset="1" stop-color="#219af7"/></linearGradient></defs><g stroke-linecap="round" stroke-linejoin="round"><path d="M9 14H4m5 6H2.8m6 6H5" stroke="#20b5e7" stroke-width="2.35"/><path d="M13 9h15.6a3.2 3.2 0 0 1 3.2 3.2v20.9H12.6a2.6 2.6 0 0 1-2.6-2.6v-18A3.5 3.5 0 0 1 13 9Z" fill="url(#ref-truck-fill)" stroke="#1780bd" stroke-width="1.15"/><path d="M31.8 16.2h5.7a2.7 2.7 0 0 1 2.1 1l5.6 7v6.6a2.3 2.3 0 0 1-2.3 2.3H31.8Z" fill="url(#ref-truck-cab)" stroke="#1885bd" stroke-width="1.15"/><path d="M34 18.8h3.6l4.2 5.8H34Z" fill="#105477" stroke="#b8f5ff" stroke-width=".75"/><path d="M14 11.8h13.8m-14.8 4v7.2" fill="none" stroke="#d2f9ff" stroke-opacity=".9" stroke-width="1.25"/><path d="M11 29.6h33" fill="none" stroke="#137bc0" stroke-opacity=".75" stroke-width="1.2"/><circle cx="17.7" cy="33.6" r="5" fill="#123a64" stroke="#76def8" stroke-width="1.25"/><circle cx="37.7" cy="33.6" r="5" fill="#123a64" stroke="#76def8" stroke-width="1.25"/><circle cx="17.7" cy="33.6" r="1.75" fill="#b5eaff"/><circle cx="37.7" cy="33.6" r="1.75" fill="#b5eaff"/></g>',
- analysis:'<defs><linearGradient id="ref-fleet-line" x1="9" y1="8" x2="38" y2="39" gradientUnits="userSpaceOnUse"><stop stop-color="#a2f8ad"/><stop offset=".46" stop-color="#49d57d"/><stop offset="1" stop-color="#169554"/></linearGradient><linearGradient id="ref-fleet-truck" x1="22" y1="24" x2="38" y2="41" gradientUnits="userSpaceOnUse"><stop stop-color="#96f4a2"/><stop offset="1" stop-color="#25ad62"/></linearGradient></defs><g stroke-linecap="round" stroke-linejoin="round"><rect x="5.2" y="6.2" width="36.6" height="28.3" rx="3.5" fill="#31be6f" fill-opacity=".13" stroke="#18744a" stroke-opacity=".6" stroke-width="3.6"/><rect x="5.2" y="6.2" width="36.6" height="28.3" rx="3.5" fill="none" stroke="url(#ref-fleet-line)" stroke-width="2.35"/><path d="M10.2 25.2l7.5-7.5 5.6 5.1 11.1-11.1m-5 .1h5.2v5.1" fill="none" stroke="#207f50" stroke-width="3.5" stroke-opacity=".65"/><path d="M10.2 25.2l7.5-7.5 5.6 5.1 11.1-11.1m-5 .1h5.2v5.1" fill="none" stroke="url(#ref-fleet-line)" stroke-width="2.15"/><path d="M12 30.2h5.6" stroke="#3eb674" stroke-width="1.65"/><path d="M22 27.3h10.4a2.2 2.2 0 0 1 2.2 2.2v2.2h4.1c.6 0 1.1.2 1.5.7l3.8 3.9v3H20v-9.8a2.2 2.2 0 0 1 2-2.2Z" fill="url(#ref-fleet-truck)" stroke="#187747" stroke-width="1.05"/><path d="M35.4 33.3h3l2.4 2.8h-5.4Z" fill="#136042" stroke="#a4f2af" stroke-width=".65"/><path d="M22.3 29.5h9.5" stroke="#d2ffd1" stroke-width="1"/><circle cx="25.1" cy="39.4" r="3.1" fill="#135d3f" stroke="#8deb99" stroke-width="1.1"/><circle cx="39.4" cy="39.4" r="3.1" fill="#135d3f" stroke="#8deb99" stroke-width="1.1"/></g>'
+ analysis:'<defs><linearGradient id="ref-fleet-line" x1="9" y1="8" x2="38" y2="39" gradientUnits="userSpaceOnUse"><stop stop-color="#a2f8ad"/><stop offset=".46" stop-color="#49d57d"/><stop offset="1" stop-color="#169554"/></linearGradient></defs><g stroke-linecap="round" stroke-linejoin="round"><rect x="5.2" y="6.2" width="36.6" height="28.3" rx="3.5" fill="#31be6f" fill-opacity=".13" stroke="#18744a" stroke-opacity=".6" stroke-width="3.6"/><rect x="5.2" y="6.2" width="36.6" height="28.3" rx="3.5" fill="none" stroke="url(#ref-fleet-line)" stroke-width="2.35"/><path d="M10.2 25.2l7.5-7.5 5.6 5.1 11.1-11.1m-5 .1h5.2v5.1" fill="none" stroke="#207f50" stroke-width="3.5" stroke-opacity=".65"/><path d="M10.2 25.2l7.5-7.5 5.6 5.1 11.1-11.1m-5 .1h5.2v5.1" fill="none" stroke="url(#ref-fleet-line)" stroke-width="2.15"/></g>'
 };
 const shortcutVector=name=>'<svg class="ref-shortcut-vector" viewBox="0 0 48 48" aria-hidden="true" focusable="false">'+shortcutArt[name]+'</svg>';
 window.mountReferenceDashboard=function({overview,shortcuts,heading,header,sidebar,readFuel,readDelivery,navigate,openRecord,openRoutes,closeNavigation}){
@@ -12863,15 +12864,13 @@ window.mountReferenceDashboard=function({overview,shortcuts,heading,header,sideb
  const nav=sidebar.querySelector('nav');
  const navButton=(label,key,report,cls)=>tag('<button type="button" class="ref-nav '+(cls||'')+'" '+(report?'data-ref-report="'+report+'"':'')+'><span class="workspace-nav-icon ref-nav-'+key+'">'+icon(key)+'</span><span>'+label+'</span></button>');
  const fuelNav=nav.querySelector('[data-workspace="fuel"]'),analysisNav=nav.querySelector('[data-workspace="analysis"]');
- for(const [node,label,key] of [[fuelNav,'Fuel Management','fuel'],[analysisNav,'Fleet Metrics','speed']]){
-  node.querySelector('.workspace-nav-icon').after(tag('<span class="ref-nav-label">'+label+'</span>'));
-  node.querySelector('.workspace-nav-icon').append(tag('<span class="ref-alt-icon">'+icon(key)+'</span>'));
- }
+ fuelNav.querySelector('.workspace-nav-icon').after(tag('<span class="ref-nav-label">Fuel Management</span>'));
+ fuelNav.querySelector('.workspace-nav-icon').append(tag('<span class="ref-alt-icon">'+icon('fuel')+'</span>'));
  const maintenance=navButton('Maintenance','tools','maintenance'),route=navButton('Route Planning','route','','ref-dashboard-only'),reports=navButton('Reports','file','vehicles');
  analysisNav.after(maintenance,route,reports);route.onclick=openRoutes;
  const signOut=navButton('Sign Out','out','','ref-sign-out');signOut.onclick=()=>$('cloudSignOut')?.click();
  sidebar.querySelector('.workspace-sidebar-bottom').append(signOut);
- const dialog=tag('<dialog class="ref-report-dialog" id="referenceReports" aria-labelledby="referenceReportTitle"><div class="ref-dialog-heading"><div><span class="ref-dialog-icon">'+icon('file')+'</span><h2 id="referenceReportTitle">Reports</h2></div><button type="button" id="referenceReportClose" aria-label="Close reports">×</button></div><div class="ref-report-controls"><label>Report<select id="referenceReportType">'+options(reportTypes)+'</select></label><label>Period<select id="referenceReportPeriod">'+options(periods)+'</select></label><label>Vehicle<select id="referenceReportVehicle" data-vehicle-select></select></label><label>Driver<select id="referenceReportDriver"></select></label></div><div class="ref-report-caption" id="referenceReportCaption"></div><div class="ref-table-wrap" id="referenceReportTable"></div><div class="ref-report-footer"><span role="status" id="referenceReportStatus"></span><div><button type="button" data-ref-export="csv">CSV</button><button type="button" data-ref-export="xlsx">Excel</button><button type="button" data-ref-export="pdf">Print / PDF</button></div></div></dialog>');
+ const dialog=tag('<dialog class="ref-report-dialog" id="referenceReports" aria-labelledby="referenceReportTitle"><div class="ref-dialog-heading"><div><span class="ref-dialog-icon">'+icon('file')+'</span><span class="ref-dialog-icon axis-maintenance-heading-icon">'+icon('tools')+'</span><h2 id="referenceReportTitle">Reports</h2></div><button type="button" id="referenceReportClose" aria-label="Close reports">×</button></div><div class="ref-report-controls"><label>Report<select id="referenceReportType">'+options(reportTypes)+'</select></label><label>Period<select id="referenceReportPeriod">'+options(periods)+'</select></label><label>Vehicle<select id="referenceReportVehicle" data-vehicle-select></select></label><label>Driver<select id="referenceReportDriver"></select></label></div><div class="ref-report-caption" id="referenceReportCaption"></div><div class="ref-table-wrap" id="referenceReportTable"></div><div class="ref-report-footer"><span role="status" id="referenceReportStatus"></span><div><button type="button" data-ref-export="csv">CSV</button><button type="button" data-ref-export="xlsx">Excel</button><button type="button" data-ref-export="pdf">Print / PDF</button></div></div></dialog>');
  document.body.append(dialog);
  let period='6m',vehicle='',driver='',state=null,report=null,reportCaption='',reportFocus=null,requestFrame=0,renderKey='';
  const dashboardVehicle=$('referenceDashboardVehicle');
@@ -12953,6 +12952,7 @@ window.mountReferenceDashboard=function({overview,shortcuts,heading,header,sideb
   const effectivePeriod=type==='alerts'?'Current open orders':periods.find(x=>x[0]===p)[1];
   $('referenceReportPeriod').disabled=type==='alerts';
   reportCaption=[effectivePeriod,vehicleNode.value,driverNode.value,report.entries.length+' records'];
+  dialog.classList.toggle('axis-maintenance-report',type==='maintenance');
   $('referenceReportTitle').textContent=type==='maintenance'?'Maintenance':'Reports';
   $('referenceReportCaption').innerHTML=[reportCaptionHtml(reportCaption),escape(report.note)].filter(Boolean).join(' · ');
   $('referenceReportTable').innerHTML=report.entries.length?'<table><thead><tr>'+report.headers.map(h=>'<th scope="col">'+escape(h)+'</th>').join('')+'</tr></thead><tbody>'+report.entries.map((row,i)=>'<tr'+(row.ref?' tabindex="0" data-ref-record="'+i+'" title="Double-click or press Enter to open"':'')+'>'+row.values.map((_,j)=>'<td>'+reportCell(report,row,j)+'</td>').join('')+'</tr>').join('')+'</tbody></table>':empty(report.note||'No records match these filters.');
@@ -12995,7 +12995,7 @@ window.mountReferenceDashboard=function({overview,shortcuts,heading,header,sideb
 (function(){
 'use strict';
 const $=id=>document.getElementById(id),esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const paths={dashboard:'<rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/>',fuel:'<path d="M4 21V4a1 1 0 0 1 1-1h8v18M2 21h13M7 6h4v5H7zM13 8h3v9a2 2 0 0 0 4 0V9l-3-3"/>',delivery:'<path d="M2 5h12v13H2zM14 10h4l4 5v3h-8"/><circle cx="6" cy="19" r="2"/><circle cx="18" cy="19" r="2"/>',analysis:'<path d="M3 3h18v18H3zM6 16l5-6 4 3 4-6M15 7h4v4"/>',settings:'<path d="m9 3 6 0 1 3 3 1 2 5-2 3-3 1-1 5H9l-1-4-3-1-2-4 2-4 3-1z"/><circle cx="12" cy="12" r="3"/>',menu:'<path d="M4 6h16M4 12h16M4 18h16"/>',search:'<circle cx="10" cy="10" r="6"/><path d="m15 15 5 5"/>',road:'<path d="M7 3 3 21M17 3l4 18M12 3v3M12 10v4M12 18v3"/>',clipboard:'<rect x="5" y="4" width="14" height="17" rx="2"/><path d="M9 3h6v4H9zM9 12h6M9 16h4"/>',check:'<path d="m5 12 4 4L19 6"/>',lock:'<rect x="5" y="10" width="14" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3M12 14v3"/>',arrow:'<path d="m9 6 6 6-6 6"/>',chevron:'<path d="m6 9 6 6 6-6"/>',plus:'<path d="M12 5v14M5 12h14"/>',save:'<path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2Z"/><path d="M7 21v-8h10v8M7 3v5h8"/>',export:'<path d="M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2M12 16V4m-5 5 5-5 5 5"/>',import:'<path d="M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2M12 3v13m-5-5 5 5 5-5"/>',cloud:'<path d="M6 18h12a4 4 0 1 0-.8-7.9 5.5 5.5 0 0 0-10.7 1A3.5 3.5 0 1 0 6 18Z"/>'};
+const paths={dashboard:'<rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/>',fuel:'<path d="M4 21V4a1 1 0 0 1 1-1h8v18M2 21h13M7 6h4v5H7zM13 8h3v9a2 2 0 0 0 4 0V9l-3-3"/>',delivery:'<path d="M2 5h12v13H2zM14 10h4l4 5v3h-8"/><circle cx="6" cy="19" r="2"/><circle cx="18" cy="19" r="2"/>',analysis:'<path d="M4 21h16M7 21v-3m5 3v-5m5 5v-7M4 15l6-6 4 3 6-7m-4 0h4v4"/>',route:'<path d="M10 6c0 2.2-4 6-4 6S2 8.2 2 6a4 4 0 0 1 8 0ZM22 13c0 2.2-4 6-4 6s-4-3.8-4-6a4 4 0 0 1 8 0ZM6 12v5a3 3 0 0 0 3 3h6"/><path d="M6 6h.01M18 13h.01"/>',settings:'<path d="m9 3 6 0 1 3 3 1 2 5-2 3-3 1-1 5H9l-1-4-3-1-2-4 2-4 3-1z"/><circle cx="12" cy="12" r="3"/>',menu:'<path d="M4 6h16M4 12h16M4 18h16"/>',search:'<circle cx="10" cy="10" r="6"/><path d="m15 15 5 5"/>',road:'<path d="M7 3 3 21M17 3l4 18M12 3v3M12 10v4M12 18v3"/>',clipboard:'<rect x="5" y="4" width="14" height="17" rx="2"/><path d="M9 3h6v4H9zM9 12h6M9 16h4"/>',check:'<path d="m5 12 4 4L19 6"/>',lock:'<rect x="5" y="10" width="14" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3M12 14v3"/>',arrow:'<path d="m9 6 6 6-6 6"/>',chevron:'<path d="m6 9 6 6 6-6"/>',plus:'<path d="M12 5v14M5 12h14"/>',save:'<path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2Z"/><path d="M7 21v-8h10v8M7 3v5h8"/>',export:'<path d="M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2M12 16V4m-5 5 5-5 5 5"/>',import:'<path d="M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2M12 3v13m-5-5 5 5 5-5"/>',cloud:'<path d="M6 18h12a4 4 0 1 0-.8-7.9 5.5 5.5 0 0 0-10.7 1A3.5 3.5 0 1 0 6 18Z"/>'};
 const icon=name=>'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+paths[name]+'</svg>';
 const names={dashboard:'Dashboard',fuel:'Fuel Consumption',delivery:'Delivery Management',analysis:'Fleet Analysis'},descriptions={dashboard:'Overview of fuel consumption, deliveries and fleet performance',fuel:'Refueling records, documents and trip details',delivery:'Orders, trips, collections and delivery documents',analysis:'Vehicle efficiency, distance and operational performance'};
 window.workspacePrepareExportClone=function(root){for(const accountDialog of root.querySelectorAll('#axisAccountDialog98,#axisDesktopAccount')){const accountMenu=accountDialog.querySelector('#fuelAccountMenu');if(accountMenu){accountMenu.hidden=true;accountDialog.before(accountMenu);}accountDialog.remove();}root.querySelectorAll('[data-workspace-slot]').forEach(slot=>{const node=root.querySelector('[data-workspace-moved="'+slot.dataset.workspaceSlot+'"]');if(node){delete node.dataset.workspaceMoved;slot.replaceWith(node);}else slot.remove();});root.querySelectorAll('[data-workspace-original-label]').forEach(node=>{node.innerHTML=node.dataset.workspaceOriginalLabel;delete node.dataset.workspaceOriginalLabel;});root.querySelectorAll('[data-workspace-generated],#platformModules,#deliveryModule,#deliveryEditor,#deliveryHistory,#deliveryMasterDialog,#deliveryConfirm').forEach(node=>node.remove());const body=root.querySelector('body');if(body){body.classList.remove('workspace-nav-open','workspace-nav-collapsed');delete body.dataset.workspacePage;}
@@ -13114,7 +13114,7 @@ function mount(){
  const kpis=container.querySelector('.kpi-grid');if(kpis)new MutationObserver(refreshDashboard).observe(kpis,{subtree:true,childList:true,characterData:true});
  new MutationObserver(refreshDashboard).observe($('fuelHeaderName'),{subtree:true,childList:true,characterData:true});
  function navigate(name){if(!names[name])return;document.body.dataset.workspacePage=name;modules.querySelector('[data-platform-module="'+(name==='dashboard'?'fuel':name)+'"]').click();synchronize();closeMobile();scrollTo({top:0,behavior:'instant'});}window.workspaceNavigate=navigate;
- function synchronize(){const active=document.body.dataset.activeModule||'fuel';let page=document.body.dataset.workspacePage||'dashboard';if(active!==(page==='dashboard'?'fuel':page))page=active;document.body.dataset.workspacePage=page;if(page!==lastSidebarPage){setDeliveryExpanded(page==='delivery');lastSidebarPage=page;}$('workspacePageTitle').textContent=names[page];$('workspacePageDescription').textContent=descriptions[page];shortcuts.hidden=page!=='dashboard';overview.hidden=page!=='dashboard';sidebar.querySelectorAll('[data-workspace]').forEach(b=>{if(b.dataset.workspace===page)b.setAttribute('aria-current','page');else b.removeAttribute('aria-current');});const markup=[...document.querySelectorAll('[data-delivery-tab]')].map(b=>'<button type="button" data-workspace-delivery-tab="'+esc(b.dataset.deliveryTab)+'"'+(page==='delivery'&&b.getAttribute('aria-selected')==='true'?' aria-current="page"':'')+'><span class="workspace-tab-dot"></span>'+esc(b.dataset.deliveryTab)+'</button>').join('');if($('workspaceDeliveryLinks').innerHTML!==markup)$('workspaceDeliveryLinks').innerHTML=markup;reference.page();}
+ function synchronize(){const active=document.body.dataset.activeModule||'fuel';let page=document.body.dataset.workspacePage||'dashboard';if(active!==(page==='dashboard'?'fuel':page))page=active;document.body.dataset.workspacePage=page;if(page!==lastSidebarPage){setDeliveryExpanded(page==='delivery');lastSidebarPage=page;}const pageTitle=$('workspacePageTitle');pageTitle.textContent=names[page];if(page==='analysis')pageTitle.insertAdjacentHTML('afterbegin',icon('analysis'));if(page==='dashboard')pageTitle.insertAdjacentHTML('afterbegin','<span class="axis-mobile-dashboard-heading-icon">'+icon('dashboard')+'</span>');if(page==='delivery')pageTitle.innerHTML='<span class="axis-delivery-title">'+names.delivery+'</span><span class="axis-route-title">'+icon('route')+'Route Planning</span>';$('workspacePageDescription').textContent=descriptions[page];shortcuts.hidden=page!=='dashboard';overview.hidden=page!=='dashboard';sidebar.querySelectorAll('[data-workspace]').forEach(b=>{if(b.dataset.workspace===page)b.setAttribute('aria-current','page');else b.removeAttribute('aria-current');});const markup=[...document.querySelectorAll('[data-delivery-tab]')].map(b=>'<button type="button" data-workspace-delivery-tab="'+esc(b.dataset.deliveryTab)+'"'+(page==='delivery'&&b.getAttribute('aria-selected')==='true'?' aria-current="page"':'')+'><span class="workspace-tab-dot"></span>'+esc(b.dataset.deliveryTab)+'</button>').join('');if($('workspaceDeliveryLinks').innerHTML!==markup)$('workspaceDeliveryLinks').innerHTML=markup;reference.page();}
  new MutationObserver(synchronize).observe(document.body,{attributes:true,attributeFilter:['data-active-module']});new MutationObserver(synchronize).observe($('deliveryTabs'),{subtree:true,childList:true,attributes:true,attributeFilter:['aria-selected','aria-pressed']});sidebar.onclick=e=>{const b=e.target.closest('[data-workspace]');if(b)navigate(b.dataset.workspace);const sub=e.target.closest('[data-workspace-delivery-tab]');if(sub){navigate('delivery');document.querySelector('[data-delivery-tab="'+sub.dataset.workspaceDeliveryTab+'"]').click();synchronize();}};shortcuts.onclick=e=>{const b=e.target.closest('[data-workspace]');if(b)navigate(b.dataset.workspace);};document.body.dataset.workspacePage='dashboard';synchronize();refreshDashboard();
 }
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',mount);else mount();
@@ -13759,7 +13759,12 @@ html.workspace-design .container>header .ref-brand-name{text-transform:none}
  function closeMore(){document.body.classList.remove('workspace-nav-open');const b=$('workspaceBackdrop');if(b)b.hidden=true;$('workspaceMenuToggle')?.setAttribute('aria-expanded','false');}
  function sync(){
   if(!media.matches)return;
-  mountTools();const identity=$('axisMobileIdentity');if(identity){const value=[$('fuelHeaderName')?.textContent,$('workspaceAccountStatus')?.textContent].filter(Boolean).join(' · ');if(identity.textContent!==value)identity.textContent=value||'Account';}
+  mountTools();const identity=$('axisMobileIdentity');if(identity){
+   identity.title=$('fuelHeaderName')?.textContent||'';
+   const status=$('workspaceAccountStatus');
+   identity.lastElementChild.textContent=status?.textContent||'';
+   identity.lastElementChild.dataset.syncState=status?.dataset.syncState||'pending';
+  }
   const page=document.body.dataset.workspacePage||'dashboard',more=document.body.classList.contains('workspace-nav-open');
   nav?.querySelectorAll('button').forEach(b=>{const current=pendingPage?b.dataset.page===pendingPage:more?b.dataset.page==='more':b.dataset.page===page||(page==='analysis'&&b.dataset.page==='more');if(current){if(b.getAttribute('aria-current')!=='page')b.setAttribute('aria-current','page');}else if(b.hasAttribute('aria-current'))b.removeAttribute('aria-current');});
   const modalOpen=[...document.querySelectorAll('#recordModal.active,#fuelAuditModal.active,#fuelProfileModal.active,dialog[open]')].some(el=>!el.hidden&&(!window.getComputedStyle||(window.getComputedStyle(el).display!=='none'&&window.getComputedStyle(el).visibility!=='hidden')));
@@ -13769,7 +13774,7 @@ html.workspace-design .container>header .ref-brand-name{text-transform:none}
  function mountTools(){
   const sidebar=$('workspaceSidebar');if(!sidebar||toolsPanel)return;
   toolsPanel=generated(make('section'));toolsPanel.id='axisMobileTools';toolsPanel.setAttribute('aria-label','Account and tools');
-  const identity=make('button','axis-mobile-account');identity.type='button';identity.onclick=()=>{closeMore();$('fuelSyncToggle')?.click();};identity.id='axisMobileIdentity';identity.setAttribute('aria-label','Open Cloud Sync');identity.setAttribute('aria-controls','fuelSyncBody');toolsPanel.append(identity);
+  const identity=make('button','axis-mobile-account');identity.type='button';identity.onclick=()=>{closeMore();$('fuelSyncToggle')?.click();};identity.id='axisMobileIdentity';identity.setAttribute('aria-label','Open Cloud Sync');identity.setAttribute('aria-controls','fuelSyncBody');identity.innerHTML='<span class="workspace-nav-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M6 18h12a4 4 0 1 0-.8-7.9 5.5 5.5 0 0 0-10.7 1A3.5 3.5 0 1 0 6 18Z"/></svg></span><span>Cloud Sync</span><span class="axis-more-sync-status"></span>';toolsPanel.append(identity);
   for(const source of [$('workspaceSearch')]){if(!source)continue;const marker=document.createComment('mobile tool position');source.before(marker);movedTools.push({source,marker});toolsPanel.append(source);}
   sidebar.prepend(toolsPanel);
  }
@@ -14130,9 +14135,16 @@ html.workspace-design .container>header .ref-brand-name{text-transform:none}
  #axisMorePrimary>.axis-more-account::before{content:'♙';position:absolute;left:14px;top:12px;font-size:25px;color:var(--axis-mobile-accent)}
  #axisMorePrimary>.axis-more-account::after{position:absolute;right:12px;top:17px}
  #axisMorePrimary>.axis-more-account small{font:10px/1.35 Arial,sans-serif!important;color:var(--axis-mobile-muted)}
- #axisMoreTools{margin:12px 0}
- #axisMoreTools #axisMobileTools{margin:8px!important}
- #axisMoreTools .workspace-navigation{margin:8px!important}
+ #axisMoreTools #axisMobileTools,#axisMoreNavigation .workspace-navigation{margin:8px!important}
+ #axisMoreSync #axisMobileIdentity{
+  display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;
+  width:100%;gap:6px 12px;padding:10px 12px;border:0;background:transparent;
+  color:var(--axis-mobile-text);font:inherit;text-align:left;
+ }
+ #axisMorePrimary .axis-more-sync-status{display:inline-flex;align-items:center;gap:6px}
+ #axisMorePrimary .axis-more-sync-status[data-sync-state="synced"]:before{
+  content:'';width:7px;height:7px;border-radius:50%;background:var(--workspace-credit-green);
+ }
  html.workspace-design[data-appearance] #workspaceSidebar .workspace-delivery-nav{padding:0!important;display:flex!important;gap:0!important}
  #workspaceSidebar .workspace-delivery-nav>button{background:transparent!important;border:0!important;min-width:0!important}
  #workspaceSidebar .workspace-delivery-nav>[data-workspace]{flex:1;padding:10px!important}
@@ -14261,7 +14273,9 @@ html.workspace-design .container>header .ref-brand-name{text-transform:none}
   for(const [selector,description] of descriptions){const source=nav.querySelector(selector);if(!source)continue;move(source,primary);const sub=make('small','axis-more-description',description);source.append(sub);}
   move($('workspaceSettings'),primary);
   const account=make('button','axis-more-account','Account');account.type='button';account.onclick=()=>{window.axisOpenMobileAccount?.();};const sub=document.createElement('small');sub.textContent='Profile, account details and access';account.append(sub);primary.append(account);
-  const utility=disclosure(sidebar,'axisMoreTools','Search, alerts & navigation');move($('axisMobileTools'),utility);move(nav,utility);
+  move($('axisMobileTools'),primary);primary.prepend($('axisMobileTools'));
+  move(nav,primary);$('workspaceSettings').before(nav);
+  move($('axisMobileIdentity'),primary);
  }
  function dashboard(){
   const commands=document.querySelector('#workspacePageHeading>.actions-bar');
@@ -14320,7 +14334,6 @@ html.workspace-design .container>header .ref-brand-name{text-transform:none}
   for(const label of document.querySelectorAll('#recordModal .form-group>label,#deliveryEditor .delivery-fields>label'))decorate(label,fieldKey(label),'axis-field-label');
   for(const [key,name] of [['cost','fuel'],['fuel','coins'],['delivery','truck'],['efficiency','chart']])decorate(document.querySelector('.axis-dashboard-kpi[data-key="'+key+'"]'),name,'axis-kpi-with-icon');
   decorate(document.querySelector('#axisMorePrimary>.axis-more-account'),'user','axis-account-icon');
-  for(const [selector,key] of [['[data-ref-report="maintenance"]','tool'],['[data-ref-report="vehicles"]','chart'],['.ref-dashboard-only','pin'],['[data-workspace="analysis"]','truck']]){const holder=document.querySelector('#axisMorePrimary '+selector+' .workspace-nav-icon');decorate(holder,key,'axis-replace-nav-icon');}
  }
  function schedule(){if(!media.matches||pending)return;pending=true;requestAnimationFrame(refresh);}
  function activate(){if(media.matches){schedule();return;}const password=document.getElementById('requiredCloudPassword');if(password)password.type='password';created.forEach(e=>e.remove());created.length=0;touched.forEach(({el,cls})=>el.classList.remove(cls));touched.length=0;}
@@ -14929,7 +14942,7 @@ html.workspace-design[data-appearance] body #recordModal #fuelForm input::-webki
 <style id="desktop-delivery-toolbar-v79">
 @media screen and (min-width:768px){
 html.workspace-design[data-appearance] body[data-workspace-page="delivery"] #deliveryModule .delivery-heading>.axis-delivery-desktop-actions{
- position:relative;z-index:107;transform:translate(var(--axis-delivery-shift-x,0px),var(--axis-delivery-shift-y,0px));
+ position:relative;z-index:96;transform:translate(var(--axis-delivery-shift-x,0px),var(--axis-delivery-shift-y,0px));
 }
 }
 </style>
@@ -16721,7 +16734,32 @@ html.workspace-design[data-appearance] body #recordModal :is(#tripDocumentsEdito
 }
 </style>
 <style id="axis-mobile-module-heading">
-.axis-module-heading-icon{display:none}
+.axis-module-heading-icon,#referenceReports .axis-maintenance-heading-icon{display:none}
+@media screen and (min-width:1025px), screen and (min-width:768px) and (pointer:fine), screen and (min-width:768px) and (pointer:none){
+ body:is([data-workspace-page="fuel"],[data-workspace-page="delivery"]) #workspacePageHeading>div:has(>#workspacePageTitle){
+  display:grid;grid-template-columns:30px minmax(0,1fr);column-gap:8px;align-items:center;
+ }
+ body:is([data-workspace-page="fuel"],[data-workspace-page="delivery"]) #workspacePageTitle{grid-column:2;grid-row:1}
+ body:is([data-workspace-page="fuel"],[data-workspace-page="delivery"]) #workspacePageDescription{grid-column:2;grid-row:2}
+ body[data-workspace-page="fuel"] #workspacePageHeading [data-module-icon="fuel"],
+ body[data-workspace-page="delivery"] #workspacePageHeading [data-module-icon="delivery"]{
+  display:grid;place-items:center;grid-column:1;grid-row:1;
+ }
+ #workspacePageHeading [data-module-icon="fuel"]{color:#ff9c32}
+ #workspacePageHeading [data-module-icon="delivery"]{color:#27c0f1}
+ #workspacePageHeading .axis-module-heading-icon svg{width:30px;height:30px;display:block}
+ html.workspace-design body #workspaceSidebar .workspace-nav-icon.analysis,
+ #workspacePageTitle>svg,
+ #fleetAnalysisPanel .fleet-analysis-title h2>.fleet-ui-icon{color:#56d178}
+ #workspacePageTitle>svg{width:1.3em;height:1.3em;vertical-align:-.25em}
+ #fleetAnalysisPanel .fleet-analysis-title h2>.fleet-ui-icon{width:1.45em;height:1.45em;min-width:0}
+ #referenceReports .ref-dialog-icon svg{width:24px;height:24px}
+ #referenceReports .ref-dialog-icon{color:var(--ref-muted)}
+ #referenceReports.axis-maintenance-report .ref-dialog-icon:not(.axis-maintenance-heading-icon){display:none}
+ #referenceReports.axis-maintenance-report .axis-maintenance-heading-icon{display:flex;color:var(--ref-purple)}
+ #deliveryModule [data-delivery-tab="Trip Planning"]>svg{width:1.3em;height:1.3em;flex:none;color:var(--ref-blue)}
+ #workspaceSidebar #workspaceSettings>summary>.workspace-nav-icon>svg{width:1.35em;height:1.35em}
+}
 @media screen and (max-width:767px),screen and (max-width:1024px) and (pointer:coarse){
  html.workspace-design[data-appearance] body:is([data-workspace-page="fuel"],[data-workspace-page="delivery"]) #workspacePageHeading{
   --heading-panel:#0a333b;
@@ -17409,4 +17447,170 @@ html.workspace-design[data-appearance] body #recordModal :is(#tripDocumentsEdito
 </script>
 <link rel="stylesheet" href="assets/backup-dialog.css">
 <script src="assets/backup-dialog.js"></script>
+
+<style id="axis-mobile-section-headings">
+.axis-route-title{display:none}
+@media screen and (max-width:767px), screen and (max-width:1024px) and (pointer:coarse){
+ html.workspace-design[data-appearance] body{
+  --axis-section-title-size:18px;
+  --axis-section-cyan:#62d4f4;
+  --axis-section-purple:#b997f0;
+  --axis-section-green:#56d178;
+ }
+ html.workspace-design[data-appearance] body #workspaceSidebar #axisMorePrimary>button:is([data-ref-report],.ref-dashboard-only,[data-workspace="analysis"],.axis-more-account),
+ html.workspace-design[data-appearance] body #workspaceSidebar #axisMorePrimary #workspaceSettings>summary{
+  font-size:14px!important;font-weight:600!important;line-height:1.4!important;
+ }
+ html.workspace-design[data-appearance] body #referenceReports #referenceReportTitle,
+ html.workspace-design[data-appearance] body[data-workspace-page="analysis"] #workspacePageTitle,
+ html.workspace-design[data-appearance] body[data-workspace-page="delivery"]:has(#deliveryTabs [data-delivery-tab="Trip Planning"][aria-selected="true"]) #workspacePageTitle{
+  font-size:var(--axis-section-title-size)!important;font-weight:700!important;line-height:1.25!important;
+ }
+ html.workspace-design[data-appearance] body #axisMorePrimary>button:is([data-ref-report],.ref-dashboard-only,[data-workspace="analysis"])>.workspace-nav-icon>svg,
+ html.workspace-design[data-appearance] body #axisMorePrimary #workspaceSettings>summary>.workspace-nav-icon>svg,
+ html.workspace-design[data-appearance] body #axisMorePrimary>.axis-more-account>.axis-outline-icon{
+  width:22px!important;height:22px!important;flex:none;
+ }
+ html.workspace-design[data-appearance] body #axisMorePrimary>.axis-more-account>.axis-outline-icon{
+  top:50%;transform:translateY(-50%);
+ }
+ #referenceReports .ref-dialog-icon>svg,
+ html.workspace-design[data-appearance] body[data-workspace-page="analysis"] #workspacePageTitle>svg,
+ #workspacePageTitle .axis-route-title>svg{
+  width:var(--axis-section-title-size)!important;height:var(--axis-section-title-size)!important;flex:none;
+ }
+ html.workspace-design[data-appearance] body #axisMorePrimary>button:is([data-ref-report="vehicles"],.ref-dashboard-only)>.workspace-nav-icon,
+ #referenceReports .ref-dialog-icon,
+ #workspacePageTitle .axis-route-title{color:var(--axis-section-cyan)!important}
+ html.workspace-design[data-appearance] body #axisMorePrimary>button[data-ref-report="maintenance"]>.workspace-nav-icon,
+ #referenceReports.axis-maintenance-report .axis-maintenance-heading-icon{color:var(--axis-section-purple)!important}
+ html.workspace-design[data-appearance] body #axisMorePrimary>button[data-workspace="analysis"]>.workspace-nav-icon,
+ #workspacePageTitle>svg,
+ #fleetAnalysisPanel .fleet-analysis-title h2>.fleet-ui-icon{color:var(--axis-section-green)!important}
+ #referenceReports.axis-maintenance-report .ref-dialog-icon:not(.axis-maintenance-heading-icon){display:none}
+ #referenceReports.axis-maintenance-report .axis-maintenance-heading-icon{display:flex}
+ html.workspace-design[data-appearance] body[data-workspace-page="analysis"] #workspacePageTitle{
+  display:flex;align-items:center;gap:8px;
+ }
+ #workspacePageTitle>svg{margin:0}
+ body[data-workspace-page="delivery"]:has(#deliveryTabs [data-delivery-tab="Trip Planning"][aria-selected="true"]) :is(.axis-delivery-title,#workspacePageHeading [data-module-icon="delivery"]){display:none}
+ body[data-workspace-page="delivery"]:has(#deliveryTabs [data-delivery-tab="Trip Planning"][aria-selected="true"]) #workspacePageHeading>div:has(>#workspacePageTitle){display:block}
+ body[data-workspace-page="delivery"]:has(#deliveryTabs [data-delivery-tab="Trip Planning"][aria-selected="true"]) .axis-route-title{
+  display:flex;align-items:center;gap:8px;color:inherit!important;
+ }
+ #workspacePageTitle .axis-route-title>svg{color:var(--axis-section-cyan)}
+}
+</style>
+
+<style id="axis-mobile-more-cards">
+@media screen and (max-width:767px), screen and (max-width:1024px) and (pointer:coarse){
+ html.workspace-design[data-appearance] body #workspaceSidebar{
+  --axis-more-height:66px;--axis-more-gap:8px;--axis-more-icon-width:26px;
+ }
+ #workspaceSidebar #axisMorePrimary{gap:var(--axis-more-gap);margin-bottom:0}
+ #axisMorePrimary>#axisMobileTools,#axisMorePrimary>.workspace-navigation{display:contents}
+ html.workspace-design[data-appearance] body #workspaceSidebar :is(
+  #axisMorePrimary>button,#axisMorePrimary #workspaceSearch,
+  #axisMorePrimary .workspace-navigation>button,#axisMorePrimary .workspace-delivery-nav,
+  #axisMorePrimary #workspaceSettings>summary,.ref-sign-out){
+  box-sizing:border-box;width:100%!important;
+  height:var(--axis-more-height)!important;min-height:var(--axis-more-height)!important;
+  border:1px solid var(--axis-mobile-line)!important;border-radius:7px!important;
+  background:var(--axis-mobile-panel)!important;color:var(--axis-mobile-text)!important;
+  padding:var(--axis-more-card-padding,8px 11px)!important;gap:10px;
+ }
+ html.workspace-design[data-appearance] body #workspaceSidebar #axisMorePrimary .workspace-delivery-nav{--axis-more-card-padding:0;gap:0}
+ html.workspace-design[data-appearance] body #workspaceSidebar #axisMorePrimary .workspace-delivery-nav>[data-workspace]{padding-inline:11px!important;gap:10px!important}
+ html.workspace-design[data-appearance] body #workspaceSidebar #axisMorePrimary>button:not(#axisMobileIdentity,.axis-more-account){
+  grid-template-columns:26px minmax(0,1fr) 12px;row-gap:2px;align-content:center;
+ }
+ html.workspace-design[data-appearance] body #workspaceSidebar #axisMorePrimary>.axis-more-account{
+  justify-content:center;--axis-more-card-padding:8px 11px 8px 47px;
+ }
+ html.workspace-design[data-appearance] body #workspaceSidebar #axisMorePrimary>.axis-more-account>.axis-outline-icon{inset-inline-start:13px}
+ html.workspace-design[data-appearance] body #workspaceSidebar #axisMorePrimary>#axisMobileIdentity{
+  display:grid!important;grid-template-columns:26px auto minmax(0,1fr);grid-template-rows:auto;
+ }
+ #axisMorePrimary>#axisMobileIdentity::after{display:none}
+ #axisMorePrimary>#axisMobileIdentity>.workspace-nav-icon{grid-row:1}
+ #axisMorePrimary>#axisMobileIdentity>.axis-more-sync-status{grid-column:3;justify-self:end;font-size:11px}
+ html.workspace-design[data-appearance] body #workspaceSidebar :is(#axisMorePrimary,.workspace-sidebar-bottom) .workspace-nav-icon,
+ #axisMorePrimary #workspaceSearch>label{
+  box-sizing:border-box;display:grid;place-items:center;width:26px!important;flex:0 0 26px!important;
+  justify-self:start;margin-inline:0!important;
+ }
+ html.workspace-design[data-appearance] body #workspaceSidebar .workspace-sidebar-bottom{padding-inline:0!important;margin-top:var(--axis-more-gap)!important}
+ html.workspace-design[data-appearance] body #workspaceSidebar .ref-sign-out .workspace-nav-icon{color:#ff626d!important}
+ #workspaceSidebar #axisMorePrimary{
+  --axis-more-arrow-inset:22px;
+  --axis-more-chevron:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%239bbac4' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+ }
+ html.workspace-design[data-appearance] body #workspaceSidebar :is(#axisMorePrimary,.workspace-sidebar-bottom) .workspace-nav-icon{
+  box-shadow:none!important;
+ }
+ #workspaceSidebar #axisMorePrimary :is(.workspace-navigation>button,#workspaceSettings>summary){position:relative}
+ #workspaceSidebar #axisMorePrimary :is(button:not(#axisMobileIdentity),.workspace-navigation>button)::after{
+  position:absolute;top:50%;inset-inline-end:calc(var(--axis-more-arrow-inset) - 9px);
+  width:18px!important;height:18px!important;margin:0;
+  background:var(--axis-more-chevron) center/18px no-repeat!important;
+  transform:translateY(-50%) rotate(-90deg);pointer-events:none;
+ }
+ #workspaceSidebar #axisMorePrimary #workspaceSettings>summary>.workspace-chevron{
+  position:absolute;top:50%;inset-inline-end:calc(var(--axis-more-arrow-inset) - 9px);
+  width:18px;height:18px;margin:0;transform:translateY(-50%);color:#9bbac4;
+ }
+ #workspaceSidebar #axisMorePrimary #workspaceSettings>summary>.workspace-chevron svg{width:18px;height:18px}
+ #workspaceSidebar #axisMorePrimary #workspaceDeliveryToggle::before{
+  width:18px;height:18px;background:var(--axis-more-chevron) center/18px no-repeat;
+ }
+ html.workspace-design[data-appearance] body #workspaceSidebar #axisMorePrimary .workspace-delivery-nav>#workspaceDeliveryToggle,
+ html.workspace-design[data-appearance] body #workspaceSidebar #axisMorePrimary .workspace-delivery-nav>#workspaceDeliveryToggle:is(:hover,:active,:focus,[aria-expanded="true"]){
+  background:transparent!important;box-shadow:none!important;-webkit-tap-highlight-color:transparent;
+ }
+ html.workspace-design[data-appearance] body #workspaceSidebar #axisMorePrimary #workspaceSearch{
+  position:relative!important;padding-inline-end:44px!important;
+ }
+ #workspaceSidebar #axisMorePrimary #workspaceSearch button{
+  position:absolute;inset-inline-end:0;top:50%;transform:translateY(-50%);width:44px;
+ }
+}
+</style>
+<style id="axis-mobile-new-trip-heading">
+@media screen and (max-width:767px), screen and (max-width:1024px) and (pointer:coarse){
+ html.workspace-design[data-appearance] body #deliveryEditor #deliveryEditorTitle.axis-new-trip-title{
+  font-size:clamp(17px,5vw,23px)!important;line-height:1.3!important;font-weight:700!important;
+ }
+ html.workspace-design[data-appearance] body #deliveryEditor #deliveryEditorTitle.axis-new-trip-title>.delivery-ui-icon{
+  width:31px!important;height:31px!important;flex:0 0 31px;
+ }
+ html.workspace-design[data-appearance] body #deliveryEditor:has(.axis-new-trip-title) #deliveryForm .btn-group-form:has(#deliverySave:not([hidden])){
+  display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr));align-items:center;gap:8px!important;
+ }
+ html.workspace-design[data-appearance] body #deliveryEditor:has(.axis-new-trip-title) #deliveryForm .btn-group-form:has(#deliverySave:not([hidden])) :is(#deliverySave,#deliveryCancel){
+  box-sizing:border-box;width:100%!important;min-width:0!important;max-width:none!important;
+  height:44px!important;min-height:44px!important;max-height:44px!important;margin:0!important;
+  align-items:center;justify-content:center;text-align:center;
+ }
+}
+</style>
+<style id="axis-mobile-heading-scale">
+.axis-mobile-dashboard-heading-icon{display:none}
+@media screen and (max-width:767px), screen and (max-width:1024px) and (pointer:coarse){
+ html.workspace-design[data-appearance] body #referenceReports #referenceReportTitle,
+ html.workspace-design[data-appearance] body:is([data-workspace-page="dashboard"],[data-workspace-page="analysis"]) #workspacePageTitle{
+  font-size:clamp(17px,5vw,23px)!important;line-height:1.3!important;font-weight:700!important;
+ }
+ html.workspace-design[data-appearance] body[data-workspace-page="dashboard"] #workspacePageTitle{
+  display:flex;align-items:center;gap:8px;
+ }
+ #workspacePageTitle>.axis-mobile-dashboard-heading-icon{
+  display:inline-flex;flex:none;color:var(--axis-section-cyan);
+ }
+ html.workspace-design[data-appearance] body #referenceReports .ref-dialog-icon>svg,
+ html.workspace-design[data-appearance] body[data-workspace-page="analysis"] #workspacePageTitle>svg,
+ #workspacePageTitle>.axis-mobile-dashboard-heading-icon>svg{
+  width:31px!important;height:31px!important;flex:none;
+ }
+}
+</style>
 </body></html>
