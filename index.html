@@ -12869,7 +12869,17 @@ window.mountReferenceDashboard=function({overview,shortcuts,heading,header,sideb
  fuelNav.querySelector('.workspace-nav-icon').append(tag('<span class="ref-alt-icon">'+icon('fuel')+'</span>'));
  const maintenance=navButton('Maintenance','tools','maintenance'),route=navButton('Route Planning','route','','ref-dashboard-only'),reports=navButton('Reports','file','vehicles');
  analysisNav.after(maintenance,route,reports);route.onclick=openRoutes;
- const signOut=navButton('Sign Out','out','','ref-sign-out');signOut.onclick=()=>$('cloudSignOut')?.click();
+ const signOut=navButton('Sign Out','out','','ref-sign-out');
+ const signOutConfirm=tag('<dialog id="axisSignOutConfirm" aria-labelledby="axisSignOutTitle" aria-describedby="axisSignOutMessage"><form method="dialog"><span class="axis-sign-out-symbol">'+icon('out')+'</span><h2 id="axisSignOutTitle">Confirm Sign Out</h2><p id="axisSignOutMessage">Are you sure you want to sign out?</p><div class="axis-sign-out-actions"><button type="submit" value="cancel" autofocus>Cancel</button><button type="submit" value="confirm">Sign Out</button></div></form></dialog>');
+ signOutConfirm.dataset.workspaceGenerated='';
+ document.body.append(signOutConfirm);
+ signOut.onclick=()=>{
+  const control=$('cloudSignOut');
+  if(!control||control.disabled||signOutConfirm.open)return;
+  signOutConfirm.returnValue='';
+  signOutConfirm.showModal();
+ };
+ signOutConfirm.addEventListener('close',()=>{if(signOutConfirm.returnValue==='confirm')$('cloudSignOut')?.click();});
  sidebar.querySelector('.workspace-sidebar-bottom').append(signOut);
  const dialog=tag('<dialog class="ref-report-dialog" id="referenceReports" aria-labelledby="referenceReportTitle"><div class="ref-dialog-heading"><div><span class="ref-dialog-icon">'+icon('file')+'</span><span class="ref-dialog-icon axis-maintenance-heading-icon">'+icon('tools')+'</span><h2 id="referenceReportTitle">Reports</h2></div><button type="button" id="referenceReportClose" aria-label="Close reports">×</button></div><div class="ref-report-controls"><label>Report<select id="referenceReportType">'+options(reportTypes)+'</select></label><label>Period<select id="referenceReportPeriod">'+options(periods)+'</select></label><label>Vehicle<select id="referenceReportVehicle" data-vehicle-select></select></label><label>Driver<select id="referenceReportDriver"></select></label></div><div class="ref-report-caption" id="referenceReportCaption"></div><div class="ref-table-wrap" id="referenceReportTable"></div><div class="ref-report-footer"><span role="status" id="referenceReportStatus"></span><div><button type="button" data-ref-export="csv">CSV</button><button type="button" data-ref-export="xlsx">Excel</button><button type="button" data-ref-export="pdf">Print / PDF</button></div></div></dialog>');
  document.body.append(dialog);
@@ -17613,5 +17623,23 @@ html.workspace-design[data-appearance] body #recordModal :is(#tripDocumentsEdito
   width:31px!important;height:31px!important;flex:none;
  }
 }
+</style>
+<style id="axis-sign-out-confirm-style">
+#axisSignOutConfirm{
+ box-sizing:border-box;position:fixed;inset:0;margin:auto;width:min(380px,calc(100% - 24px));
+ max-height:calc(100dvh - 24px);overflow:auto;padding:22px!important;border:1px solid var(--border-color);
+ border-radius:10px;background:var(--bg-card);color:var(--text-main);text-align:center;
+}
+#axisSignOutConfirm::backdrop{background:rgb(0 0 0 / 58%)}
+#axisSignOutConfirm form{display:grid;gap:12px;margin:0}
+#axisSignOutConfirm .axis-sign-out-symbol{display:grid;place-items:center;color:#ff626d}
+#axisSignOutConfirm .axis-sign-out-symbol svg{width:30px;height:30px}
+#axisSignOutConfirm h2,#axisSignOutConfirm p{margin:0}
+#axisSignOutConfirm h2{font-size:1.25rem}
+#axisSignOutConfirm p{color:var(--text-muted)}
+#axisSignOutConfirm .axis-sign-out-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+#axisSignOutConfirm button{min-height:44px;border:1px solid var(--border-glow);border-radius:7px;background:var(--workspace-cancel-fill,var(--bg-card));color:var(--text-main);font:inherit;font-weight:600;cursor:pointer}
+#axisSignOutConfirm button[value="confirm"]{background:#b42332;border-color:#b42332;color:white}
+#axisSignOutConfirm button:focus-visible{outline:2px solid var(--accent-primary);outline-offset:2px}
 </style>
 </body></html>
