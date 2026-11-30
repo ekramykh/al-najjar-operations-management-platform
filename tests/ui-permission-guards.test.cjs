@@ -7,14 +7,14 @@ const html = fs.readFileSync('index.html', 'utf8');
 function harness(flags = {}, ready = true) {
   const elements = new Map();
   const element = id => {
-    if (!elements.has(id)) elements.set(id, {value: id === 'editIndex' ? '-1' : id==='auditEditReason'?'Test correction':'', style:{},classList:{add(){},remove(){}},checkValidity:()=>true,reportValidity(){},focus(){},addEventListener(){},contains(){return false},scrollIntoView(){}});
+    if (!elements.has(id)) elements.set(id, {disabled:false,value: id === 'editIndex' ? '-1' : id==='auditEditReason'?'Test correction':'', style:{},classList:{add(){},remove(){}},checkValidity:()=>true,reportValidity(){},focus(){},addEventListener(){},contains(){return false},scrollIntoView(){}});
     return elements.get(id);
   };
   let id = 0;
   const context = {
     Event:class {},
     client: {}, permissionsReady: ready, currentPermissions: flags,
-     $:element, window:{dispatchEvent(){}}, document:{dispatchEvent(){},getElementById:element,querySelector:()=>({click(){}}),body:{classList:{add(){},remove(){}}}},
+     $:element, window:{dispatchEvent(){}}, document:{dispatchEvent(){},getElementById:element,querySelector:()=>({click(){}}),querySelectorAll:selector=>[element(selector.endsWith('-edit')?'rowEdit':'rowDelete')],body:{classList:{add(){},remove(){}}}},
     prepareAuditForm(){},stageRecordAudit(){},showAuditEditConfirmation(before,after,callback){if(context.window.confirm('هل تريد حفظ التعديلات؟'))callback();},
     alerts:[], alert(message){context.alerts.push(message)},
     fuelRecords:[{sn:1,_syncId:'existing',_syncUpdatedAt:'2026-10-11T00:00:00Z',date:'11/10/2026',fuel:1}],
@@ -178,4 +178,15 @@ test('pending purchase and optional odometer readings retain their validation',(
  const {context:c,element:e}=harness(admin);e('fuelPurchaseNone').checked=false;e('fuelPurchaseYes').checked=true;e('inputSite').value='Station';e('inputFuel').value='10';e('inputFuelCostPending').checked=true;
  e('inputLastKm').value='100';e('inputCurrentKm').value='99';c.saveRecord('new');assert.equal(c.saves,undefined);assert.match(e('fuelPurchaseError').textContent,/ascending order/);
  e('inputCurrentKm').value='150';c.saveRecord('new');assert.equal(c.saves,1);assert.equal(c.fuelRecords[0].fuelCost,null);assert.equal(c.fuelRecords[0].lastKm,100);assert.equal(c.fuelRecords[0].currentKm,150);
+});
+
+test('rendered fuel row controls refresh after permissions load',()=>{
+ const {context:c}=harness(admin,false);
+ c.window.refreshFuelPermissionControls();
+ assert.equal(c.$('rowEdit').disabled,true);
+ assert.equal(c.$('rowDelete').disabled,true);
+ c.permissionsReady=true;
+ c.window.refreshFuelPermissionControls();
+ assert.equal(c.$('rowEdit').disabled,false);
+ assert.equal(c.$('rowDelete').disabled,false);
 });
