@@ -6722,7 +6722,15 @@ window.applySyncedAdminPassword = function(value) {
     }
 
     function closeRecordModal() {
-        document.getElementById('recordModal').classList.remove('active');
+        const modal = document.getElementById('recordModal');
+        if (modal.classList.contains('axis-fuel-view-only')) {
+            modal.querySelectorAll('[data-axis-fuel-view-disabled]').forEach(control => {
+                control.disabled = false;
+                delete control.dataset.axisFuelViewDisabled;
+            });
+            modal.classList.remove('axis-fuel-view-only');
+        }
+        modal.classList.remove('active');
         document.body.classList.remove('modal-open');
         resetForm();
     }
@@ -8354,6 +8362,7 @@ function confirmRecordDeletion({ title, reference, description, action, dialogId
     let editingRecordIdentity = null;
     let editingRecordVersion = null;
     function saveRecord(mode, auditConfirmed = false) {
+        if (document.getElementById('recordModal').classList.contains?.('axis-fuel-view-only')) return;
         const updating = mode === 'update';
         if (!requireFuelPermission(updating ? 'edit' : 'add')) return;
         // Polling can reorder or remove rows while the edit form is open.
@@ -8426,6 +8435,7 @@ function confirmRecordDeletion({ title, reference, description, action, dialogId
     }
 
     function saveRecordAsNew() {
+        if (document.getElementById('recordModal').classList.contains?.('axis-fuel-view-only')) return;
         if (!requireFuelPermission('add')) return;
         const form = document.getElementById('fuelForm');
         if (!validateRequiredRecordFields(form, false)) return;
@@ -8479,10 +8489,10 @@ function confirmRecordDeletion({ title, reference, description, action, dialogId
         closeRecordModal();
     }
 
-    function editRecord(index) {
+    function editRecord(index, view = false) {
         const item = fuelRecords[index];
         if (!item) return;
-        if(!window.hasFuelPermission('edit')) window.requireFuelPermission('edit');
+        if(!view && !window.hasFuelPermission('edit')) window.requireFuelPermission('edit');
         prepareAuditForm(item);
         editingRecordIdentity = item._syncId || 'legacy-sn:' + item.sn;
         editingRecordVersion = JSON.stringify(item);
@@ -8532,10 +8542,18 @@ function confirmRecordDeletion({ title, reference, description, action, dialogId
         document.getElementById('inputCurrentKm').value = measured ? (window.FuelPurchases.number(item.currentKm)?.toFixed(2) ?? '') : '';
         window.FuelPurchaseForm.load(item);
 
-        document.getElementById('formTitle').innerHTML = '<span class="record-edit-heading"><span>✏️ Edit Vehicle Record</span><small class="record-edit-meta"><span>Record number</span><strong>'+escapeHtml(String(item.sn ?? '—'))+'</strong></small></span><button type="button" class="close-modal-x" onclick="closeRecordModal()">×</button>';
+        document.getElementById('formTitle').innerHTML = '<span class="record-edit-heading'+(view?' axis-record-view-heading':'')+'"><span>'+ (view ? '<svg class="axis-record-view-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7-10-7-10-7"/><circle cx="12" cy="12" r="3"/></svg>View Vehicle Record' : '✏️ Edit Vehicle Record') +'</span><small class="record-edit-meta"><span>Record number</span><strong>'+escapeHtml(String(item.sn ?? '—'))+'</strong></small></span><button type="button" class="close-modal-x" onclick="closeRecordModal()">×</button>';
         document.getElementById('btnModalSubmit').textContent = 'Update Record';
         document.getElementById('btnModalSaveAsNew').style.display = 'block';
         window.refreshFuelPermissionControls?.();
+        if (view) {
+            const modal = document.getElementById('recordModal');
+            modal.classList.add('axis-fuel-view-only');
+            modal.querySelectorAll('.record-form-scroll :is(input, select, textarea, button):not(:disabled)').forEach(control => {
+                control.dataset.axisFuelViewDisabled = '';
+                control.disabled = true;
+            });
+        }
         document.getElementById('recordModal').classList.add('active');
         document.body.classList.add('modal-open');
     }
@@ -10549,7 +10567,7 @@ html.workspace-design[data-appearance] #requiredCloudLoginGate #axisPasswordVisi
    const numberCell=row.children[0];numberCell.textContent=item.sn || '-';
    const cell=row.children[5];cell.textContent='';const button=document.createElement('button');button.type='button';button.className='record-invoice-toggle';button.textContent=tripDocuments(item).length;button.title='View invoices and deliveries';button.setAttribute('aria-label','View invoices for record '+item.sn);button.setAttribute('aria-expanded','false');
    button.addEventListener('dblclick',event=>event.stopPropagation());button.addEventListener('click',event=>{event.stopPropagation();const wasOpen=button.getAttribute('aria-expanded')==='true';clearDetails();if(wasOpen)return;button.setAttribute('aria-expanded','true');const chevron=row.querySelector('.record-row-chevron');if(chevron){chevron.textContent='⌄';chevron.setAttribute('aria-expanded','true');}row.classList.add('record-selected');if(design==='2'){pane.innerHTML=details(item);pane.querySelector('[data-close-record-details]').addEventListener('click',clearDetails);}else{const expanded=document.createElement('tr');expanded.className='record-expanded-detail';const td=document.createElement('td');td.colSpan=visibleColumnCount();td.innerHTML='<div class="record-expanded-content"><div class="record-centered-card">'+details(item)+'</div></div>';arrangeRecordCardColumns(td.querySelector('.record-centered-card'));expanded.appendChild(td);row.after(expanded);td.querySelector('[data-close-record-details]').addEventListener('click',clearDetails);}});cell.appendChild(button);
-   const view=row.querySelector('.fuel-desktop-view');if(view)view.onclick=event=>{event.stopPropagation();button.click();};
+   const view=row.querySelector('.fuel-desktop-view');if(view)view.onclick=event=>{event.stopPropagation();editRecord(Number(match[1]),true);};
    if(design==='3'){const expand=document.createElement('button');expand.type='button';expand.className='record-row-chevron';expand.textContent='›';expand.setAttribute('aria-expanded','false');expand.setAttribute('aria-label','Expand invoices for record '+item.sn);expand.addEventListener('click',event=>{event.stopPropagation();button.click();});expand.addEventListener('dblclick',event=>event.stopPropagation());numberCell.prepend(expand);const serial=document.createElement('span');serial.className='record-serial-aligned';serial.append(...numberCell.childNodes);numberCell.append(serial);}
    const efficiencyCell=row.children[24];efficiencyCell.dataset.recordEfficiency='true';const distance=calculateVariantKm(item.lastKm,item.currentKm),fuel=Number(item.fuel),actual=calculateAverageKmPerLiter(distance,fuel);const total=vehicleTotals.get((item.car||'').trim().toUpperCase());const average=total&&total.fuel>0?total.km/total.fuel:0;const below=actual>0&&average>0&&actual<average;efficiencyCell.innerHTML='<span class="record-efficiency '+(below?'record-efficiency-low':actual>0?'record-efficiency-normal':'record-efficiency-missing')+'">'+(actual>0?actual.toFixed(2)+' KM/L':'—')+'</span>';efficiencyCell.title=average>0?'Vehicle average: '+average.toFixed(2)+' KM/L. '+(below?'Below vehicle average.':''):'Insufficient valid vehicle data';row.insertBefore(efficiencyCell,row.children[3]);
 
@@ -11666,7 +11684,7 @@ function guideDeliveryFields(root){
 
 function field(key,label,type='text'){const v=draft[key]??'';if(['driver','vehicle','destination'].includes(key))return deliverySelectField(key,label,key==='destination'||selected?.kind==='trip');if(type==='status')return '<label>'+label+'<select data-delivery-field="'+key+'">'+['Pending','Scheduled','In Transit','Delivered','Delayed','Cancelled'].map(x=>'<option '+(v===x?'selected':'')+'>'+x+'</option>').join('')+'</select></label>';return '<label>'+label+'<input data-delivery-field="'+key+'" type="'+type+'" '+(['salesOrder','customer','phone','destination','date'].includes(key)||selected?.kind==='trip'?'required':'')+' '+(type==='number'?'min="0" step="0.001"':'maxlength="1000"')+' value="'+esc(v)+'"></label>';}
 function collect(){document.querySelectorAll('[data-delivery-field]').forEach(el=>{const key=el.dataset.deliveryField;if(key==='destination'){const option=el.selectedOptions?.[0],p=deliveryPlaces().find(p=>p.id===option?.dataset.placeId);draft.destination=p?deliveryPlaceLabel(p):el.value;if(p)draft.destinationPlace=p;else if(!el.value)draft.destinationPlace=null;}else draft[key]=el.type==='number'?Number(el.value||0):el.value;});if($('deliveryTripLinks'))draft.tripIds=[...$('deliveryTripLinks').selectedOptions].map(o=>o.value);if($('deliveryFuelLink'))draft.fuelRecordId=$('deliveryFuelLink').value;}
-function edit(id,kind='order',view=false){if(!(id?canEdit:canAdd)&&!view){message(id?'Edit permission is required.':'Add permission is required.',true);return;}selected=id?entities.find(e=>e.id===id):{id:crypto.randomUUID(),kind,revision:0};if(!selected)return;draft=structuredClone(selected.data|| (kind==='trip'?{date:date(),driver:'',vehicle:'',route:''}:{salesOrder:'',invoice:'',deliveryNote:'',customer:'',phone:'',destination:'',date:date(),status:'Pending',driver:'',vehicle:'',goodsDue:0,feeDue:0,recipient:'',deliveredDate:'',notes:'',proofPath:'',fuelRecordId:'',tripIds:[],payments:[]}));draft.driverPhone??=deliveryDrivers().find(([n])=>n===draft.driver)?.[1]||'';draft.destinationAddress??='';viewMode=view;editActor=window.fuelHeaderAccount?.id;$('deliveryEditorError').textContent='';$('deliveryEditorTitle').classList.toggle('axis-new-trip-title',kind==='trip'&&!id&&!view);$('deliveryEditorTitle').innerHTML=icon(kind==='trip'?'route':'document')+'<span class="record-edit-heading"><span>'+ (view?'View ':selected.revision?'Edit ':'New ')+(kind==='trip'?'Trip':'Delivery Entry')+'</span>'+(selected.revision?'<small class="record-edit-meta">'+esc(number(selected))+'</small>':'')+'</span>';$('deliveryEditReason').value='';$('deliveryEditReason').required=false;$('deliveryReasonLabel').hidden=true;$('deliverySave').hidden=viewMode;$('deliverySave').disabled=false;editor();$('deliveryEditor').showModal();}
+function edit(id,kind='order',view=false){if(!(id?canEdit:canAdd)&&!view){message(id?'Edit permission is required.':'Add permission is required.',true);return;}selected=id?entities.find(e=>e.id===id):{id:crypto.randomUUID(),kind,revision:0};if(!selected)return;draft=structuredClone(selected.data|| (kind==='trip'?{date:date(),driver:'',vehicle:'',route:''}:{salesOrder:'',invoice:'',deliveryNote:'',customer:'',phone:'',destination:'',date:date(),status:'Pending',driver:'',vehicle:'',goodsDue:0,feeDue:0,recipient:'',deliveredDate:'',notes:'',proofPath:'',fuelRecordId:'',tripIds:[],payments:[]}));draft.driverPhone??=deliveryDrivers().find(([n])=>n===draft.driver)?.[1]||'';draft.destinationAddress??='';viewMode=view;editActor=window.fuelHeaderAccount?.id;$('deliveryEditorError').textContent='';$('deliveryEditorTitle').classList.toggle('axis-new-trip-title',kind==='trip'&&!id&&!view);$('deliveryEditorTitle').innerHTML='<span class="record-edit-heading'+(view?' axis-record-view-heading':'')+'"><span>'+icon(view?'eye':kind==='trip'?'route':id?'edit':'document')+ (view?'View ':selected.revision?'Edit ':'New ')+(kind==='trip'?'Trip':'Delivery Entry')+'</span>'+(selected.revision?'<small class="record-edit-meta"><span>Record number</span><strong>'+esc(number(selected))+'</strong></small>':'')+'</span>';$('deliveryEditReason').value='';$('deliveryEditReason').required=false;$('deliveryReasonLabel').hidden=true;$('deliverySave').hidden=viewMode;$('deliverySave').disabled=false;editor();$('deliveryEditor').showModal();}
 // Desktop uses the same continuous-section navigation as the fuel editor.
 const deliveryDesktopSections=matchMedia('(min-width:768px) and (pointer:fine), (min-width:1025px)');
 function markDeliverySection(id){document.querySelectorAll('#deliveryForm [data-delivery-section]').forEach(b=>{const value=String(b.dataset.deliverySection===String(id));if(b.getAttribute('aria-current')!==value)b.setAttribute('aria-current',value);});}
@@ -13818,22 +13836,23 @@ html.workspace-design .container>header .ref-brand-name{text-transform:none}
  function decorateFuelAction96(source,b,actions){
   if(!source.closest('#recordDesignTable'))return;
   const specs=[
+   ['.fuel-desktop-view','view','View','M2 12s4-7 10-7 10 7 10 7-4 7-10 7-10-7-10-7M15 12a3 3 0 1 0-6 0 3 3 0 0 0 6 0'],
    ['.record-row-chevron','expand','Expand invoices','M8 3H3v5M3 3l6 6M16 3h5v5M21 3l-6 6M3 16v5h5M3 21l6-6M21 16v5h-5M21 21l-6-6'],
    ['.record-invoice-toggle','invoices','View invoices','M6 3h9l4 4v14H6zM14 3v6h5M9 13h7M9 17h7'],
-   ['.btn-icon-history','history','Audit history','M3 11a9 9 0 1 1 2.6 7.4M3 4v7h7M12 7v5l3 2'],
-   ['.btn-icon-edit','edit','Edit record','M16 3l5 5M3 21l5-1L21 7a2 2 0 0 0-5-5L3 15z'],
-   ['.btn-icon-wa','whatsapp','WhatsApp alert','M21 11.5a9 9 0 0 1-13.5 7.8L3 21l1.7-4.5A9 9 0 1 1 21 11.5M8 7c0 5 4 9 8 9l1-3-3-1-1 1-3-3 1-1-1-3z'],
+   ['.btn-icon-history','history','History','M3 11a9 9 0 1 1 2.6 7.4M3 4v7h7M12 7v5l3 2'],
+   ['.btn-icon-edit','edit','Edit','M16 3l5 5M3 21l5-1L21 7a2 2 0 0 0-5-5L3 15z'],
+   ['.btn-icon-wa','whatsapp','WhatsApp','M21 11.5a9 9 0 0 1-13.5 7.8L3 21l1.7-4.5A9 9 0 1 1 21 11.5M8 7c0 5 4 9 8 9l1-3-3-1-1 1-3-3 1-1-1-3z'],
    ['.btn-icon-delete','delete','Delete record','M3 6h18M9 6V3h6v3M5 6l1 15h12l1-15M10 10v7M14 10v7']
   ];
   const spec=specs.find(item=>source.matches(item[0]));if(!spec)return;
-  actions.classList.add('axis-fuel-actions96');b.dataset.fuelAction=spec[1];b.textContent='';b.setAttribute('aria-label',spec[2]);
+  actions.classList.add('axis-fuel-actions96');b.dataset.fuelAction=spec[1];b.textContent='';b.setAttribute('aria-label',source.getAttribute('aria-label')||spec[2]);
   const svg=document.createElementNS('http://www.w3.org/2000/svg','svg');
   for(const [name,value] of Object.entries({viewBox:'0 0 24 24',fill:'none',stroke:'currentColor','stroke-width':'1.8','stroke-linecap':'round','stroke-linejoin':'round','aria-hidden':'true'}))svg.setAttribute(name,value);
   const path=document.createElementNS(svg.namespaceURI,'path');path.setAttribute('d',spec[3]);svg.append(path);b.append(svg,make('span','',spec[2]));
  }
  function controlsFor(cell,actions){
   for(const source of cell.querySelectorAll('button,a,input[type="checkbox"]')){
-   if(source.hidden||source.style.display==='none'||source.classList.contains('fuel-desktop-view')||source.classList.contains('delivery-desktop-whatsapp'))continue;
+   if(source.hidden||source.style.display==='none'||source.classList.contains('delivery-desktop-whatsapp'))continue;
    if(source.matches('input')){
     const label=make('label'),copy=make('input');copy.type='checkbox';copy.checked=source.checked;copy.disabled=source.disabled;copy.setAttribute('aria-label',source.getAttribute('aria-label')||'Settled');copy.addEventListener('change',()=>{if(source.isConnected&&!source.disabled&&copy.checked!==source.checked)source.click();copy.checked=source.checked;});label.append(copy,document.createTextNode(' '+(source.getAttribute('aria-label')||'Settled')));actions.append(label);continue;
    }
@@ -13907,6 +13926,14 @@ html.workspace-design .container>header .ref-brand-name{text-transform:none}
    const arrow=make('span','axis-record-chevron','›');arrow.setAttribute('aria-hidden','true');summary.append(icon,copy,figures,arrow);details.append(summary);
    const body=make('div','axis-record-body'),dl=make('dl');
    if(fuel&&window.buildMobileFuelDetails94){
+    if(actions.classList.contains('axis-fuel-actions96')){
+     const buttons=new Map([...actions.children].filter(button=>button.dataset.fuelAction).map(button=>[button.dataset.fuelAction,button]));
+     for(const group of [['view','history','edit'],['expand','invoices'],['whatsapp','delete']]){
+      const row=make('div','axis-fuel-action-row');
+      for(const action of group){const button=buttons.get(action);if(button)row.append(button);}
+      if(row.childElementCount)actions.append(row);
+     }
+    }
     let populated=false;
     const populate=()=>{if(populated||!details.open)return;const content=window.buildMobileFuelDetails94(row.id,()=>{details.open=false;summary.focus();});if(content){body.prepend(content);populated=true;}};
     details.addEventListener('toggle',populate);populate();
@@ -15420,23 +15447,24 @@ html.workspace-design[data-appearance="light"] body #recordDesignTable .axis-des
 
 <style id="axis-fuel-actions96">
 @media(max-width:767px),(max-width:1024px) and (pointer:coarse){
- html.workspace-design[data-appearance] body .axis-mobile-card-actions.axis-fuel-actions96{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:12px 0 0;padding:8px;border:1px solid #456b79;border-radius:14px;background:#142e39;box-sizing:border-box}
- html.workspace-design[data-appearance] body .axis-fuel-actions96 button{display:flex;align-items:center;justify-content:flex-start;gap:8px;width:100%;height:48px!important;min-height:48px!important;max-height:48px!important;min-width:0;margin:0;padding:0 10px;box-sizing:border-box;border:1px solid #6094a5;border-radius:10px;background:linear-gradient(120deg,#173b49,#142e39);color:#eef7fa;font:600 13px/1.2 'Segoe UI',sans-serif;white-space:nowrap;box-shadow:inset 0 1px 0 #ffffff05}
- html.workspace-design[data-appearance] body .axis-fuel-actions96 button svg{width:22px;height:22px;flex:0 0 22px;color:#8ce4f5}
- html.workspace-design[data-appearance] body .axis-fuel-actions96 button span{min-width:0}
- html.workspace-design[data-appearance] body .axis-fuel-actions96 button[data-fuel-action="expand"]{order:1}
- html.workspace-design[data-appearance] body .axis-fuel-actions96 button[data-fuel-action="invoices"]{order:2}
- html.workspace-design[data-appearance] body .axis-fuel-actions96 button[data-fuel-action="history"]{order:3}
- html.workspace-design[data-appearance] body .axis-fuel-actions96 button[data-fuel-action="edit"]{order:4}
- html.workspace-design[data-appearance] body .axis-fuel-actions96 button[data-fuel-action="whatsapp"]{order:5;background:linear-gradient(120deg,#173e38,#172f36);border-color:#579b8a;color:#80e5a4}
- html.workspace-design[data-appearance] body .axis-fuel-actions96 button[data-fuel-action="delete"]{order:6;background:linear-gradient(120deg,#3c2c39,#30313b);border-color:#bd7183;color:#ff8795}
- html.workspace-design[data-appearance] body #recordDesignTable .axis-fuel-actions96:not(:has(>button[data-fuel-action="whatsapp"]))>button[data-fuel-action="delete"]{grid-column:1/-1;justify-content:center}
- html.workspace-design[data-appearance] body .axis-fuel-actions96 button:is([data-fuel-action="whatsapp"],[data-fuel-action="delete"]) svg{color:inherit}
+ html.workspace-design[data-appearance] body .axis-mobile-card-actions.axis-fuel-actions96{display:grid;grid-template-columns:minmax(0,1fr);gap:8px;margin:12px 0 0;padding:0}
+ .axis-fuel-action-row{display:flex;gap:8px;min-width:0}
+ html.workspace-design[data-appearance] body .axis-fuel-actions96 button[data-fuel-action]{display:flex;flex:1 1 0;align-items:center;justify-content:center;gap:5px;width:100%;height:44px!important;min-height:44px!important;max-height:44px!important;min-width:0;margin:0;padding:0 4px;box-sizing:border-box;border:1px solid #6094a5;border-radius:9px;background:transparent;color:#eef7fa;font:600 13px/1.2 'Segoe UI',sans-serif;white-space:nowrap}
+ html.workspace-design[data-appearance] body .axis-fuel-actions96 button[data-fuel-action] svg{width:16px;height:16px;flex:0 0 16px;color:#8ce4f5}
+ html.workspace-design[data-appearance] body .axis-fuel-actions96 button[data-fuel-action="view"]{border-color:#26aac0;color:#2ed6ed}
+ html.workspace-design[data-appearance] body .axis-fuel-actions96 button[data-fuel-action="history"]{border-color:#c39c4e;color:#f1cc76}
+ html.workspace-design[data-appearance] body .axis-fuel-actions96 button[data-fuel-action="delete"]{background:#3c2230;border-color:#bd7183;color:#ff8795}
+ html.workspace-design[data-appearance] body .axis-fuel-actions96 button[data-fuel-action="whatsapp"] svg{color:#54db79}
+ html.workspace-design[data-appearance] body .axis-fuel-actions96 button:is([data-fuel-action="view"],[data-fuel-action="history"],[data-fuel-action="edit"],[data-fuel-action="delete"]) svg{color:inherit}
+ html.workspace-design[data-appearance="light"] body .axis-fuel-actions96 button[data-fuel-action]{color:#17374d}
+ html.workspace-design[data-appearance="light"] body .axis-fuel-actions96 button[data-fuel-action] svg{color:inherit}
+ html.workspace-design[data-appearance="light"] body .axis-fuel-actions96 button[data-fuel-action="history"]{color:#775109}
+ html.workspace-design[data-appearance="light"] body .axis-fuel-actions96 button[data-fuel-action="whatsapp"] svg{color:#137a38}
+ html.workspace-design[data-appearance="light"] body .axis-fuel-actions96 button[data-fuel-action="delete"]{background:#fff0f2;color:#9c243d}
  html.workspace-design[data-appearance] body .axis-fuel-actions96 button:focus-visible{outline:2px solid #89e6f5;outline-offset:2px}
 }
 @media(max-width:374px){
- html.workspace-design[data-appearance] body .axis-fuel-actions96 button{font-size:11px;padding:0 6px;gap:5px}
- html.workspace-design[data-appearance] body .axis-fuel-actions96 button svg{width:18px;height:18px;flex-basis:18px}
+ html.workspace-design[data-appearance] body .axis-fuel-actions96 button[data-fuel-action]{font-size:11px;gap:4px}
 }
 </style>
 
@@ -16169,9 +16197,9 @@ html.workspace-design[data-appearance] body #deliveryEditor #deliveryForm .btn-g
 }
 @media screen and (max-width:767px),screen and (max-width:1024px) and (pointer:coarse){
  html.workspace-design[data-appearance] body #recordModal .record-section-nav button:is(.axis-step-complete,[aria-current="true"])::before{box-shadow:none}
- html.workspace-design[data-appearance] body.axis-fuel-last #recordModal #fuelForm .btn-group-form:has(>#btnModalSaveAsNew[style*="display: block"]){display:grid!important;grid-template-columns:minmax(0,.76fr) minmax(0,1.30fr) minmax(0,1.18fr) minmax(0,.76fr);gap:5px!important;align-items:stretch;width:100%!important;min-width:0!important;max-width:100%!important;box-sizing:border-box!important;margin:0!important}
- html.workspace-design[data-appearance] body.axis-fuel-last #recordModal #fuelForm .btn-group-form:has(>#btnModalSaveAsNew[style*="display: block"])>.btn{width:100%!important;min-width:0!important;max-width:100%!important;box-sizing:border-box!important;margin:0!important;height:44px!important;min-height:44px!important;max-height:44px!important;padding:0 2px!important;gap:0;font-size:clamp(9px,2.95vw,13px)!important;white-space:nowrap!important;justify-self:stretch}
- html.workspace-design[data-appearance] body.axis-fuel-last #recordModal #fuelForm .btn-group-form:has(>#btnModalSaveAsNew[style*="display: block"])>#axisFuelBack::before{font-size:15px;margin-right:3px}
+ html.workspace-design[data-appearance] body.axis-fuel-last #recordModal:not(.axis-fuel-view-only) #fuelForm .btn-group-form:has(>#btnModalSaveAsNew[style*="display: block"]){display:grid!important;grid-template-columns:minmax(0,.76fr) minmax(0,1.30fr) minmax(0,1.18fr) minmax(0,.76fr);gap:5px!important;align-items:stretch;width:100%!important;min-width:0!important;max-width:100%!important;box-sizing:border-box!important;margin:0!important}
+ html.workspace-design[data-appearance] body.axis-fuel-last #recordModal:not(.axis-fuel-view-only) #fuelForm .btn-group-form:has(>#btnModalSaveAsNew[style*="display: block"])>.btn{width:100%!important;min-width:0!important;max-width:100%!important;box-sizing:border-box!important;margin:0!important;height:44px!important;min-height:44px!important;max-height:44px!important;padding:0 2px!important;gap:0;font-size:clamp(9px,2.95vw,13px)!important;white-space:nowrap!important;justify-self:stretch}
+ html.workspace-design[data-appearance] body.axis-fuel-last #recordModal:not(.axis-fuel-view-only) #fuelForm .btn-group-form:has(>#btnModalSaveAsNew[style*="display: block"])>#axisFuelBack::before{font-size:15px;margin-right:3px}
 }
 </style>
 
@@ -17649,5 +17677,30 @@ html.workspace-design[data-appearance] body #recordModal :is(#tripDocumentsEdito
 #axisSignOutConfirm button{min-height:44px;border:1px solid var(--border-glow);border-radius:7px;background:var(--workspace-cancel-fill,var(--bg-card));color:var(--text-main);font:inherit;font-weight:600;cursor:pointer}
 #axisSignOutConfirm button[value="confirm"]{background:#b42332;border-color:#b42332;color:white}
 #axisSignOutConfirm button:focus-visible{outline:2px solid var(--accent-primary);outline-offset:2px}
+</style>
+<style>
+#recordModal.axis-fuel-view-only :is(#btnModalSubmit,#btnModalSaveAsNew){display:none!important}
+#deliveryEditorTitle .record-edit-heading>span:first-child{display:flex;align-items:center;gap:6px}
+#deliveryEditorTitle .record-edit-heading>span>.delivery-ui-icon{width:1em;height:1em;flex:none}
+</style>
+<style>
+#recordModal #formTitle .axis-record-view-heading,
+#deliveryEditor #deliveryEditorTitle .axis-record-view-heading{position:relative;padding-inline-start:calc(1em + 8px)}
+#recordModal #formTitle .axis-record-view-heading .record-edit-meta,
+#deliveryEditor #deliveryEditorTitle .axis-record-view-heading .record-edit-meta{margin-inline-start:0;padding-inline-start:0;border-inline-start:0;flex-wrap:wrap}
+#recordModal #formTitle .axis-record-view-heading .axis-record-view-icon,
+#deliveryEditor #deliveryEditorTitle .axis-record-view-heading .delivery-ui-icon{position:absolute;inset-inline-start:0;inset-block-start:.15em;width:1em;height:1em}
+</style>
+<style id="axis-fuel-view-footer">
+@media screen and (max-width:767px),screen and (max-width:1024px) and (pointer:coarse){
+ html.workspace-design[data-appearance] body #recordModal.axis-fuel-view-only #fuelForm .btn-group-form{
+  display:flex!important;flex-wrap:nowrap!important;align-items:center;gap:8px!important;
+ }
+ html.workspace-design[data-appearance] body #recordModal.axis-fuel-view-only #fuelForm .btn-group-form>:is(#axisFuelBack,#axisFuelNext,.btn-cancel):not([hidden]){
+  flex:1 1 0!important;width:0!important;min-width:0!important;max-width:none!important;
+  height:44px!important;min-height:44px!important;max-height:44px!important;margin:0!important;
+  display:inline-flex!important;align-items:center;justify-content:center;box-sizing:border-box;
+ }
+}
 </style>
 </body></html>
