@@ -39,6 +39,9 @@ if (environment === 'staging') {
   }
   html = replaceOnce(html, /const FUEL_PRODUCTION_URL = "[^"]+";/, 'const FUEL_PRODUCTION_URL = ' + JSON.stringify(stagingUrl) + ';');
   html = replaceOnce(html, /const FUEL_PRODUCTION_PUBLIC_KEY = "[^"]+";/, 'const FUEL_PRODUCTION_PUBLIC_KEY = ' + JSON.stringify(key) + ';');
+  const realtime = stagingUrl.replace('https:', 'wss:');
+  const policy = "connect-src 'self' " + stagingUrl + " " + realtime + "; form-action 'self';";
+  html = replaceOnce(html, /<head>/, '<head>\n<meta http-equiv="Content-Security-Policy" content="' + policy + '">');
   const bridge = readFileSync(resolve(root, 'operations/release/staging-whatsapp.js'), 'utf8');
   html = replaceOnce(html, /  window\.deliveryRequest=async\(action,extra=\{\}\)=>\{/, bridge + '\n  window.deliveryRequest=async(action,extra={})=>{');
 }
