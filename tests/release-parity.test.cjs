@@ -29,3 +29,30 @@ test('release metadata agrees with the shell and its release assets are checked 
     assert.ok(readFileSync('assets/' + asset).length > 0);
   }
 });
+
+test('the same revision builds isolated staging and production web artifacts', () => {
+  const {execFileSync} = require('node:child_process');
+  const {existsSync, mkdtempSync, rmSync} = require('node:fs');
+  const {tmpdir} = require('node:os');
+  const {join} = require('node:path');
+  const directory = mkdtempSync(join(tmpdir(), 'ek-axis-release-'));
+  try {
+    for (const environment of ['staging', 'production']) {
+      execFileSync(process.execPath, ['operations/release/build-web.mjs', environment, join(directory, environment)], {
+        env: {...process.env, EK_AXIS_STAGING_PUBLIC_KEY: 'sb_publishable_test_fixture'},
+      });
+    }
+    const htmlFor = env => readFileSync(join(directory, env, 'index.html'), 'utf8');
+    const metadata = env => JSON.parse(readFileSync(join(directory, env, 'release-build.json'), 'utf8'));
+    const staged = htmlFor('staging');
+    assert.match(staged, /const FUEL_PRODUCTION_URL = "https:\/\/lfmuxtnurxaanixxflwc\.supabase\.co"/);
+    assert.doesNotMatch(staged, /mykwxfifrjohhjhomegf/);
+    assert.match(staged, /whatsapp-document-test/);
+    assert.equal(existsSync(join(directory, 'staging', 'rollback.html')), false);
+    assert.equal(htmlFor('production'), html);
+    assert.equal(metadata('staging').commit, metadata('production').commit);
+    assert.equal(metadata('staging').version, metadata('production').version);
+  } finally {
+    rmSync(directory, {recursive: true, force: true});
+  }
+});
