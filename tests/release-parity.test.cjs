@@ -48,6 +48,9 @@ test('the same revision builds isolated staging and production web artifacts', (
     assert.match(staged, /const FUEL_PRODUCTION_URL = "https:\/\/lfmuxtnurxaanixxflwc\.supabase\.co"/);
     assert.doesNotMatch(staged, /mykwxfifrjohhjhomegf/);
     assert.match(staged, /whatsapp-document-test/);
+    assert.doesNotMatch(staged, /invoke\('whatsapp-document',/);
+    assert.match(htmlFor('production'), /invoke\('whatsapp-document', \{body:\{action:'status'\}\}\)/);
+    assert.match(htmlFor('production'), /invoke\('whatsapp-document', \{body:\{\.\.\.documentData,action:'send-record'\}\}\)/);
     assert.equal(existsSync(join(directory, 'staging', 'rollback.html')), false);
     assert.equal(htmlFor('production'), html);
     assert.equal(metadata('staging').commit, metadata('production').commit);

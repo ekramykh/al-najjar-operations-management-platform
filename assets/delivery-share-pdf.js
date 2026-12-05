@@ -144,14 +144,17 @@
     for (const button of dialog.querySelectorAll('[data-channel]')) {
       button.setAttribute('aria-pressed', String(button.dataset.channel === channel));
     }
-    const directWhatsApp = !email && window.canTestAxisWhatsApp?.();
     find('[data-whatsapp-recipient]').hidden = email;
     phone.disabled = email;
-    phone.required = Boolean(directWhatsApp);
     find('[data-open-whatsapp]').hidden = email;
-    find('[data-whatsapp-official]').hidden = email || Boolean(directWhatsApp);
 
     updateShareActions();
+    if (!email && window.refreshAxisWhatsApp) {
+      void window.refreshAxisWhatsApp().then(() => {
+        if (!dialog.open || channel !== 'whatsapp') return;
+        updateShareActions();
+      });
+    }
     find('[data-status]').textContent = email
       ? emailInstructions()
       : mobile.matches ? 'If WhatsApp leaves out the message, use Copy WhatsApp Message before sharing the file, then paste it in WhatsApp.'
@@ -187,6 +190,8 @@
   function updateShareActions() {
     const email = channel === 'email';
     const direct = !email && window.canTestAxisWhatsApp?.();
+    phone.required = Boolean(direct);
+    find('[data-whatsapp-official]').hidden = email || Boolean(direct);
     const desktopWhatsApp = !email && !mobile.matches && !androidShare;
     find('[data-open-whatsapp-web]').hidden = !desktopWhatsApp;
     find('[data-copy-message]').hidden = email;
@@ -899,7 +904,7 @@
       }
       return;
     }
-    if (window.canTestAxisWhatsApp?.()) {
+    if (!find('[data-meta-icon]').hidden) {
       const status = find('[data-status]');
       const button = find('[type="submit"]');
       if (button.disabled) return;

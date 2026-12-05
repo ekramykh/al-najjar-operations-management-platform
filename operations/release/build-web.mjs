@@ -45,7 +45,7 @@ if (environment === 'staging') {
   const prefix = html.match(opening)?.[0];
   html = replaceOnce(html, opening, prefix + '\n<meta http-equiv="Content-Security-Policy" content="' + policy + '">');
   const bridge = readFileSync(resolve(root, 'operations/release/staging-whatsapp.js'), 'utf8');
-  html = replaceOnce(html, /  window\.deliveryRequest=async\(action,extra=\{\}\)=>\{/, bridge + '\n  window.deliveryRequest=async(action,extra={})=>{');
+  html = replaceOnce(html, /  \/\/ BEGIN AXIS WHATSAPP BRIDGE[\s\S]*?  \/\/ END AXIS WHATSAPP BRIDGE/, bridge);
 }
 
 mkdirSync(output, {recursive: true});
