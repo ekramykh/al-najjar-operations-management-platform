@@ -12,6 +12,18 @@ jobs:
       contents: read
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Require the release branch to include current main
+        if: github.event_name == 'pull_request' && startsWith(github.head_ref, 'prepare/')
+        env:
+          REVIEWED_HEAD: ${{ github.event.pull_request.head.sha }}
+        run: |
+          git fetch --no-tags origin refs/heads/main
+          git merge-base --is-ancestor FETCH_HEAD "$REVIEWED_HEAD" || {
+            echo "::error::Update the release branch from main and rerun staging validation."
+            exit 1
+          }
       - uses: actions/setup-node@v4
         with:
           node-version: '24'
