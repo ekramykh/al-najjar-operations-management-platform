@@ -2689,7 +2689,7 @@ html[data-appearance="light"] #platformModules button[data-platform-module][aria
 })();
 </script>
 <link rel="manifest" href="./manifest.webmanifest" crossorigin="use-credentials"><meta name="theme-color" content="#101d24"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><link rel="apple-touch-icon" href="./icon-192.png">  <link rel="stylesheet" href="assets/android-updates.css?v=82">
-  <meta name="ek-axis-web-release" content="99">
+  <meta name="ek-axis-web-release" content="102">
   <script defer src="assets/android-updates.js?v=83"></script>
 <style id="axis-mobile-page-scrollbar">
 @media (max-width:767px), (max-width:1024px) and (pointer:coarse) {
@@ -9414,6 +9414,35 @@ window.addEventListener('beforeunload',event=>{
     if(result.error)throw Error(result.error.message||'Could not access saved layouts.');
     return {userId,canManage:admin,rows:result.data||[]};
   };
+  // BEGIN AXIS WHATSAPP BRIDGE
+  let whatsappReadyGeneration = null;
+  const canManageWhatsApp = () => Boolean(
+    client?.supabaseUrl?.replace(/\/$/, '') === FUEL_PRODUCTION_URL &&
+    permissionsReady && headerSignedInUser?.id && window.hasFuelPermission('manage_users')
+  );
+  window.canTestAxisWhatsApp = () => canManageWhatsApp() && whatsappReadyGeneration === connectionGeneration;
+  window.refreshAxisWhatsApp = async () => {
+    if (!canManageWhatsApp()) return;
+    const generation = connectionGeneration;
+    whatsappReadyGeneration = null;
+    try {
+      const {data, error} = await client.functions.invoke('whatsapp-document', {body:{action:'status'}});
+      if (generation === connectionGeneration && canManageWhatsApp() && !error && data?.configured === true) {
+        whatsappReadyGeneration = generation;
+      }
+    } catch (_) {}
+  };
+  window.testAxisWhatsApp = async (documentData) => {
+    if (!window.canTestAxisWhatsApp()) throw Error('Company WhatsApp is unavailable.');
+    const {data, error} = await client.functions.invoke('whatsapp-document', {body:{...documentData,action:'send-record'}});
+    if (error) {
+      let detail;
+      try { detail = (await error.context.clone().json()).error; } catch (_) {}
+      throw Error(detail || 'WhatsApp request failed.');
+    }
+    if (!data?.accepted) throw Error('Meta did not confirm acceptance.');
+  };
+  // END AXIS WHATSAPP BRIDGE
   window.deliveryRequest=async(action,extra={})=>{
     if(!client || !permissionsReady || !headerSignedInUser?.id) throw Error('Sign in before using Delivery Management.');
     const generation=connectionGeneration;
@@ -17753,7 +17782,7 @@ html.workspace-design[data-appearance] body #recordModal :is(#tripDocumentsEdito
 </style>
 <link rel="stylesheet" href="assets/delivery-share-pdf.css?v=98">
 <script src="assets/pdf-lib.min.js"></script>
-<script src="assets/delivery-share-pdf.js?v=98"></script>
+<script src="assets/delivery-share-pdf.js?v=102"></script>
 <style>
 #recordModal.axis-fuel-view-only :is(#btnModalSubmit,#btnModalSaveAsNew){display:none!important}
 #deliveryEditorTitle .record-edit-heading>span:first-child{display:flex;align-items:center;gap:6px}
