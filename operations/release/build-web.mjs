@@ -4,9 +4,9 @@ import {resolve, sep} from 'node:path';
 import {fileURLToPath} from 'node:url';
 
 const root = fileURLToPath(new URL('../../', import.meta.url));
-const [environment, directory] = process.argv.slice(2);
+const [environment, directory, requestedVersion] = process.argv.slice(2);
 if (!['staging', 'production'].includes(environment) || !directory) {
-  throw new Error('Usage: node operations/release/build-web.mjs staging|production OUTPUT_DIR');
+  throw new Error('Usage: node operations/release/build-web.mjs staging|production OUTPUT_DIR [WEB_VERSION]');
 }
 
 const output = resolve(directory);
@@ -24,6 +24,13 @@ function replaceOnce(source, pattern, replacement) {
 
 const stagingUrl = 'https://lfmuxtnurxaanixxflwc.supabase.co';
 let html = readFileSync(resolve(root, 'index.html'), 'utf8');
+const baseVersion = JSON.parse(readFileSync(resolve(root, 'web-release.json'), 'utf8')).version;
+const version = requestedVersion === undefined ? baseVersion : Number(requestedVersion);
+if (!Number.isSafeInteger(version) || version < baseVersion) {
+  throw new Error('WEB_VERSION must be an integer at least as high as the source version.');
+}
+html = replaceOnce(html, /<meta name="ek-axis-web-release" content="\d+">/,
+  '<meta name="ek-axis-web-release" content="' + version + '">');
 
 if (environment === 'staging') {
   const key = process.env.EK_AXIS_STAGING_PUBLIC_KEY || '';
@@ -38,7 +45,7 @@ if (environment === 'staging') {
 
 mkdirSync(output, {recursive: true});
 for (const path of ['assets', 'manifest.webmanifest', 'sw.js',
-  'web-release.json', 'icon.svg', 'icon-192.png', 'icon-512.png', 'icon-maskable.svg',
+  'icon.svg', 'icon-192.png', 'icon-512.png', 'icon-maskable.svg',
   'icon-maskable-192.png', 'icon-maskable-512.png']) {
   cpSync(resolve(root, path), resolve(output, path), {recursive: true});
 }
@@ -48,6 +55,6 @@ if (environment === 'production') {
   }
 }
 writeFileSync(resolve(output, 'index.html'), html);
-const version = JSON.parse(readFileSync(resolve(root, 'web-release.json'), 'utf8')).version;
+writeFileSync(resolve(output, 'web-release.json'), JSON.stringify({version}) + '\n');
 const commit = execFileSync('git', ['rev-parse', 'HEAD'], {cwd: root, encoding: 'utf8'}).trim();
 writeFileSync(resolve(output, 'release-build.json'), JSON.stringify({environment, commit, version}) + '\n');
