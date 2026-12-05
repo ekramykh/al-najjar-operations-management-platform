@@ -1,7 +1,5 @@
 import {createClient} from 'https://esm.sh/@supabase/supabase-js@2.117.2';
 
-import {replyOpen, recipientKey} from '../_shared/whatsapp-reply.mjs';
-
 const origin = 'https://ekramykh.github.io';
 const allowedOrigins = new Set([origin, 'https://localhost']);
 const project = 'https://mykwxfifrjohhjhomegf.supabase.co';
@@ -33,8 +31,7 @@ Deno.serve(async req => {
     const input = await req.json();
     const sender = Deno.env.get('EK_AXIS_WHATSAPP_COMPANY_PHONE_ID')?.trim();
     const token = Deno.env.get('EK_AXIS_WHATSAPP_COMPANY_TOKEN');
-    const secret = Deno.env.get('EK_AXIS_WHATSAPP_WEBHOOK_APP_SECRET');
-    const configured = Boolean(sender && /^\d+$/.test(sender) && token && secret);
+    const configured = Boolean(sender && /^\d+$/.test(sender) && token);
     if (input?.action === 'status') return reply(200, {configured});
     if (input?.action !== 'send-record') return reply(400, {error:'Unknown action'});
     if (!configured) return reply(503, {error:'Company WhatsApp is not configured'});
@@ -43,12 +40,6 @@ Deno.serve(async req => {
       return reply(400, {error:'Enter a valid international WhatsApp number.'});
     }
     const recipient = number.slice(1);
-    const key = await recipientKey(secret, sender, recipient);
-    const {data:window, error:windowError} = await admin.from('whatsapp_reply_windows')
-      .select('last_inbound_at').eq('recipient_key',key).maybeSingle();
-    if (windowError) return reply(503, {error:'Could not verify the WhatsApp reply window.'});
-    const closed = () => reply(409, {error:'Ask the recipient to message the company on WhatsApp first.'});
-    if (!replyOpen(window?.last_inbound_at)) return closed();
     const endpoint = 'https://graph.facebook.com/v25.0/' + sender;
     const authorization = {Authorization:'Bearer ' + token};
     const form = new FormData();
@@ -74,7 +65,6 @@ Deno.serve(async req => {
     const upload = await fetch(endpoint + '/media', {method:'POST',headers:authorization,body:form,signal:AbortSignal.timeout(15000)});
     const media = await upload.json();
     if (!upload.ok || !media.id) return reply(502,{error:'Meta rejected the file upload',code:media.error?.code});
-    if (!replyOpen(window?.last_inbound_at)) return closed();
     const message = {type:'document', document:{id:media.id,filename,caption}};
     const result = await fetch(endpoint + '/messages', {
       method:'POST',headers:{...authorization,'Content-Type':'application/json'},
@@ -89,7 +79,7 @@ Deno.serve(async req => {
       const error = code === 131047
         ? 'Ask the recipient to reply on WhatsApp before sending a file, then try again within 24 hours.'
         : 'Meta rejected the message';
-      return reply(502,{error,code});
+      return reply(code === 131047 ? 409 : 502,{error,code});
     }
     return reply(200,{accepted:true,messageId:receipt.messages[0].id});
   } catch {
