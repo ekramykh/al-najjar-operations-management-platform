@@ -21,7 +21,7 @@
       <button type="button" data-format="docx" aria-pressed="false"><span aria-hidden="true"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round"><path d="M5 2h9l5 5v15H5z M14 2v6h5 M8 12l2 6 2-4 2 4 2-6"/></svg></span>Word</button>
     </div>
     <strong data-mobile-filename hidden></strong>
-    <label data-recipient>Recipient email<input type="email" name="recipient" autocomplete="email" required></label>
+    <label data-recipient>Recipient email<input type="email" name="axisRecipient" autocomplete="off" required></label>
     <label data-whatsapp-recipient hidden><span data-phone-label>Customer WhatsApp number</span><input type="tel" name="whatsappRecipient" autocomplete="tel" placeholder="+968 XXXXXXXX" required disabled></label>
     <label>Message<textarea name="message" rows="4" placeholder="Type a message..." required></textarea></label>
     <span class="axis-share-file-label">File</span>
@@ -40,19 +40,10 @@
   document.body.append(dialog);
   const find = selector => dialog.querySelector(selector);
   const form = find('form');
-  const input = form.elements.recipient;
+  const input = form.elements.axisRecipient;
   const phone = form.elements.whatsappRecipient;
   const message = form.elements.message;
   const drafts = {};
-  const gmailClientId = document.querySelector('meta[name="axis-gmail-client-id"]')?.content.trim();
-  const gmailScope = 'https://www.googleapis.com/auth/gmail.compose';
-
-  if (gmailClientId) {
-    const gmailScript = document.createElement('script');
-    gmailScript.src = 'https://accounts.google.com/gsi/client';
-    gmailScript.async = true;
-    document.head.append(gmailScript);
-  }
   function subject() {
     return (record.kind === 'fuel' ? 'Fuel Record' : 'Delivery Record') + ' | ' + getReference(record);
   }
@@ -156,7 +147,7 @@
       });
     }
     find('[data-status]').textContent = email
-      ? emailInstructions()
+      ? 'Create a draft in Gmail with the file attached.'
       : mobile.matches ? 'If WhatsApp leaves out the message, use Copy WhatsApp Message before sharing the file, then paste it in WhatsApp.'
       : 'For manual sending, download the file, open WhatsApp and attach it to the prepared message.';
   }
@@ -168,23 +159,17 @@
   async function shareFile({files, title, text}) {
     if (!androidShare) return navigator.share({files, title, text});
 
-    const { Filesystem, Share } = window.Capacitor.Plugins;
-    const file = files[0];
+    const uri = await cacheShareFile(files[0]);
+    await window.Capacitor.Plugins.Share.share({files:[uri], title, text});
+  }
+
+  async function cacheShareFile(file) {
+    const { Filesystem } = window.Capacitor.Plugins;
     const name = file.name.replace(/[^a-z0-9_. -]/gi, '_');
     const path = 'shares/' + crypto.randomUUID() + '/' + name;
     const encoded = encodeMime(new Uint8Array(await file.arrayBuffer())).replace(/[\r\n]/g, '');
     const { uri } = await Filesystem.writeFile({path, data:encoded, directory:'CACHE', recursive:true});
-    await Share.share({files:[uri], title, text});
-  }
-
-  function usePhoneEmailShare() {
-    return androidShare || (mobile.matches && !gmailClientId);
-  }
-
-  function emailInstructions() {
-    return usePhoneEmailShare()
-      ? 'Choose Gmail from the share menu, then enter the recipient.'
-      : 'Create a draft in Gmail with the file attached.';
+    return uri;
   }
 
   function updateShareActions() {
@@ -195,11 +180,10 @@
     const desktopWhatsApp = !email && !mobile.matches && !androidShare;
     find('[data-open-whatsapp-web]').hidden = !desktopWhatsApp;
     find('[data-copy-message]').hidden = email;
-    const shareOnPhone = email && usePhoneEmailShare();
-    find('[data-recipient]').hidden = !email || shareOnPhone;
-    input.disabled = !email || shareOnPhone;
+    find('[data-recipient]').hidden = !email;
+    input.disabled = !email;
     find('[data-send-label]').textContent = email
-      ? (shareOnPhone ? 'Share File' : 'Create Gmail Draft')
+      ? 'Create Gmail Draft'
       : direct ? (desktopWhatsApp ? 'Send Meta' : 'Send') : 'Share';
     find('[data-email-icon]').toggleAttribute('hidden', !email);
     find('[data-whatsapp-icon]').toggleAttribute('hidden', email || Boolean(direct));
@@ -822,85 +806,34 @@
     return btoa(binary).match(/.{1,76}/g)?.join('\r\n') ?? '';
   }
 
-  async function createGmailDraft(attachment, recipient, title, body, token) {
-    const boundary = 'axis-' + crypto.randomUUID();
-    const utf8 = new TextEncoder();
-    const encodedSubject = btoa(String.fromCharCode(...utf8.encode(title)));
-    const filename = attachment.name.replace(/[^\w .-]/g, '_');
-    const content = [
-      'To: ' + recipient, 'Subject: =?UTF-8?B?' + encodedSubject + '?=',
-      'MIME-Version: 1.0', 'Content-Type: multipart/mixed; boundary="' + boundary + '"', '',
-      '--' + boundary, 'Content-Type: text/plain; charset=UTF-8', 'Content-Transfer-Encoding: base64', '',
-      encodeMime(utf8.encode(body)), '--' + boundary,
-      'Content-Type: ' + attachment.type + '; name="' + filename + '"',
-      'Content-Disposition: attachment; filename="' + filename + '"', 'Content-Transfer-Encoding: base64', '',
-      encodeMime(new Uint8Array(await attachment.arrayBuffer())), '--' + boundary + '--', ''
-    ].join('\r\n');
-    const raw = encodeMime(utf8.encode(content)).replace(/[\r\n=]/g, '').replace(/\+/g, '-').replace(/\//g, '_');
-    const response = await fetch('https://gmail.googleapis.com/gmail/v1/users/me/drafts', {
-      method: 'POST',
-      headers: {Authorization: 'Bearer ' + token, 'Content-Type': 'application/json'},
-      body: JSON.stringify({message: {raw}})
-    });
-    if (!response.ok) throw Error('Gmail draft request failed');
-  }
-
   form.addEventListener('submit', async event => {
     event.preventDefault();
     if (!file) return;
     const body = message.value.trim();
-    if (channel === 'email' && usePhoneEmailShare()) {
-      const status = find('[data-status]');
-      const payload = {files:[file], title:subject(), text:body};
-      const fallback = 'File sharing is unavailable here. Download the file and attach it in Gmail.';
-      if (!canShareFiles(payload.files)) {
-        status.textContent = fallback;
-        return;
-      }
-      try {
-        await shareFile(payload);
-        status.textContent = emailInstructions();
-      } catch (error) {
-        if (error.name !== 'AbortError') status.textContent = fallback;
-      }
-      return;
-    }
     if (channel === 'email') {
       const recipient = input.value.trim();
-      if (!input.checkValidity() || /[\r\n]/.test(recipient)) return;
+      if (!recipient || !input.reportValidity()) return;
       const status = find('[data-status]');
-      const oauth = window.google?.accounts?.oauth2;
-      if (!gmailClientId || !oauth) {
-        status.textContent = gmailClientId ? 'Google sign-in is unavailable. Try again shortly.' : 'Gmail is awaiting configuration for this test site.';
+      const button = find('[type="submit"]');
+      if (button.disabled) return;
+      const attachment = file;
+      if (attachment.size > 2097152) {
+        status.textContent = 'Choose a file up to 2 MB.';
         return;
       }
-      const attachment = file;
-      const title = subject();
-      const button = find('[type="submit"]');
-      const finish = text => {
-        if (file !== attachment) return;
-        button.disabled = false;
-        status.textContent = text;
-      };
+      button.disabled = true;
+      status.textContent = 'Creating Gmail draft…';
       try {
-        const client = oauth.initTokenClient({
-          client_id: gmailClientId, scope: gmailScope, include_granted_scopes: false,
-          error_callback: () => finish('Google sign-in did not complete.'),
-          callback: async result => {
-            if (file !== attachment) return;
-            if (!result.access_token) return finish('Gmail access was not granted.');
-            try {
-              await createGmailDraft(attachment, recipient, title, body, result.access_token);
-              finish('Draft created in the Gmail account you selected. Review and send it from Drafts.');
-            } catch {
-              finish('Gmail could not create the draft. Verify that Gmail access is enabled and try again.');
-            }
-          }
-        });
-        button.disabled = true;
-        client.requestAccessToken({prompt:'select_account'});
-      } catch {
-        finish('Google sign-in could not start.');
+        const encoded = encodeMime(new Uint8Array(await attachment.arrayBuffer())).replace(/[\r\n]/g, '');
+        if (file !== attachment || channel !== 'email') return;
+        await window.createAxisGmailDraft({filename: attachment.name, recipient, message: body, attachment: encoded});
+        if (file === attachment && channel === 'email') {
+          status.textContent = 'Draft created in Gmail. Review and send it from Drafts.';
+        }
+      } catch (error) {
+        if (file === attachment && channel === 'email') status.textContent = error.message;
+      } finally {
+        if (file === attachment && channel === 'email') button.disabled = false;
       }
       return;
     }

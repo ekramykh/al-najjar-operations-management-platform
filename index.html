@@ -2689,7 +2689,7 @@ html[data-appearance="light"] #platformModules button[data-platform-module][aria
 })();
 </script>
 <link rel="manifest" href="./manifest.webmanifest" crossorigin="use-credentials"><meta name="theme-color" content="#101d24"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><link rel="apple-touch-icon" href="./icon-192.png">  <link rel="stylesheet" href="assets/android-updates.css?v=82">
-  <meta name="ek-axis-web-release" content="103">
+  <meta name="ek-axis-web-release" content="112">
   <script defer src="assets/android-updates.js?v=83"></script>
 <style id="axis-mobile-page-scrollbar">
 @media (max-width:767px), (max-width:1024px) and (pointer:coarse) {
@@ -9420,6 +9420,20 @@ window.addEventListener('beforeunload',event=>{
     client?.supabaseUrl?.replace(/\/$/, '') === FUEL_PRODUCTION_URL &&
     permissionsReady && headerSignedInUser?.id && window.hasFuelPermission('manage_users')
   );
+  window.createAxisGmailDraft = async (documentData) => {
+    if (!client || !permissionsReady || !headerSignedInUser?.id) {
+      throw Error('Sign in to EK Axis first.');
+    }
+    const generation = connectionGeneration;
+    const {data, error} = await client.functions.invoke('gmail-draft', {body: documentData});
+    if (generation !== connectionGeneration) throw Error('Account changed. Check Gmail Drafts before retrying.');
+    if (error) {
+      let detail;
+      try { detail = await error.context.clone().json(); } catch {}
+      throw Error(detail?.error || 'Could not confirm the Gmail draft. Check Drafts before retrying.');
+    }
+    if (!data?.created) throw Error('Gmail did not confirm draft creation.');
+  };
   window.canTestAxisWhatsApp = () => canManageWhatsApp() && whatsappReadyGeneration === connectionGeneration;
   window.refreshAxisWhatsApp = async () => {
     if (!canManageWhatsApp()) return;
@@ -17782,7 +17796,7 @@ html.workspace-design[data-appearance] body #recordModal :is(#tripDocumentsEdito
 </style>
 <link rel="stylesheet" href="assets/delivery-share-pdf.css?v=98">
 <script src="assets/pdf-lib.min.js"></script>
-<script src="assets/delivery-share-pdf.js?v=102"></script>
+<script src="assets/delivery-share-pdf.js?v=112"></script>
 <style>
 #recordModal.axis-fuel-view-only :is(#btnModalSubmit,#btnModalSaveAsNew){display:none!important}
 #deliveryEditorTitle .record-edit-heading>span:first-child{display:flex;align-items:center;gap:6px}
