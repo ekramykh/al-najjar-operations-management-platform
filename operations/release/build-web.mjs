@@ -33,6 +33,7 @@ html = replaceOnce(html, /<meta name="ek-axis-web-release" content="\d+">/,
   '<meta name="ek-axis-web-release" content="' + version + '">');
 
 if (environment === 'staging') {
+  html = html.replace("invoke('gmail-draft',", "invoke('gmail-draft-test',");
   const key = process.env.EK_AXIS_STAGING_PUBLIC_KEY || '';
   if (!/^sb_publishable_[A-Za-z0-9_-]+$/.test(key)) {
     throw new Error('Provide the staging project publishable key in EK_AXIS_STAGING_PUBLIC_KEY.');

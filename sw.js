@@ -1,4 +1,4 @@
-const CACHE='ek-axis-pwa-production-20261117-v1';
+const CACHE='ek-axis-pwa-production-20261117-v112';
 const BACKUP_STYLE = './assets/backup-dialog.css';
 const SHELL=['./','./index.html','./manifest.webmanifest','./icon-192.png','./icon-512.png','./icon-maskable-192.png','./icon-maskable-512.png'];
 self.addEventListener('install',event=>event.waitUntil(caches.open(CACHE).then(cache=>cache.addAll(SHELL))));
